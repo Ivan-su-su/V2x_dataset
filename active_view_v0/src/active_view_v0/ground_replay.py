@@ -496,11 +496,13 @@ def main() -> None:
     parser.add_argument("--run-dir", required=True, type=Path)
     parser.add_argument("--dt", type=float, default=None)
     parser.add_argument("--map", dest="map_name", default=None)
+    parser.add_argument("--frames", type=int, default=None)
     args = parser.parse_args()
     trajectory = GroundTrajectory.load(
         args.run_dir,
         expected_dt=args.dt,
         expected_map=args.map_name,
+        expected_frames=args.frames,
     )
     print(json.dumps(trajectory.summary, indent=2, ensure_ascii=False))
 
