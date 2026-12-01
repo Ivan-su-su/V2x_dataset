@@ -266,6 +266,194 @@ class GroundTrajectory:
         )
 
 
+class RecordedGroundScenario:
+    """Spawn recorded ground actors once and place them at each recorded tick."""
+
+    def __init__(
+        self,
+        carla: Any,
+        client: Any,
+        world: Any,
+        trajectory: GroundTrajectory,
+        required_roles: Iterable[str],
+    ) -> None:
+        from types import SimpleNamespace
+
+        self.carla = carla
+        self.client = client
+        self.world = world
+        self.trajectory = trajectory
+        self.required_roles = frozenset(str(role) for role in required_roles)
+        self.actors: list[Any] = []
+        self.routes: dict[str, Any] = {}
+        self._actor_by_recorded_id: dict[int, Any] = {}
+        self._current_frame_index = 0
+        self._current_records = trajectory.frames[0]
+        self._route_wrapper = SimpleNamespace
+
+    @property
+    def ego(self) -> Any:
+        try:
+            return self.routes["regional_ego"].actor
+        except KeyError as error:
+            raise RuntimeError("recorded trajectory has no regional_ego actor") from error
+
+    def setup(self) -> None:
+        blueprint_library = self.world.get_blueprint_library()
+        required_role_actor_ids: dict[str, int] = {}
+        try:
+            for recorded_id, pose in self.trajectory.frames[0].items():
+                try:
+                    blueprint = blueprint_library.find(pose.type_id)
+                except Exception as error:
+                    raise RuntimeError(
+                        f"CARLA blueprint {pose.type_id!r} is unavailable for role "
+                        f"{pose.role_name!r}"
+                    ) from error
+                if pose.role_name and blueprint.has_attribute("role_name"):
+                    blueprint.set_attribute("role_name", pose.role_name)
+                transform = self._transform(pose)
+                actor = self.world.try_spawn_actor(blueprint, transform)
+                if actor is None:
+                    raise RuntimeError(
+                        f"could not spawn replay actor role={pose.role_name!r} "
+                        f"type={pose.type_id!r} at {pose.location}"
+                    )
+                if pose.type_id.startswith("vehicle."):
+                    actor.set_autopilot(False)
+                actor.set_simulate_physics(False)
+                self.actors.append(actor)
+                self._actor_by_recorded_id[recorded_id] = actor
+
+                if pose.role_name:
+                    if pose.role_name in self.routes and pose.role_name in self.required_roles:
+                        raise ValueError(
+                            f"required sensor role {pose.role_name!r} is not unique in the recording"
+                        )
+                    if pose.role_name not in self.routes:
+                        self.routes[pose.role_name] = self._route_wrapper(actor=actor)
+
+                    if pose.role_name in self.required_roles:
+                        required_role_actor_ids[pose.role_name] = recorded_id
+
+            missing_roles = sorted(self.required_roles - set(required_role_actor_ids))
+            if missing_roles:
+                raise RuntimeError(f"recorded trajectory is missing required sensor roles: {missing_roles}")
+        except Exception:
+            self.close()
+            raise
+
+    def _transform(self, pose: ActorPose) -> Any:
+        return self.carla.Transform(
+            self.carla.Location(
+                x=pose.location[0],
+                y=pose.location[1],
+                z=pose.location[2],
+            ),
+            self.carla.Rotation(
+                roll=pose.rotation[0],
+                pitch=pose.rotation[1],
+                yaw=pose.rotation[2],
+            ),
+        )
+
+    def apply_frame(self, index: int) -> None:
+        if index < 0 or index >= self.trajectory.frame_count:
+            raise IndexError(
+                f"replay frame {index} is outside [0, {self.trajectory.frame_count - 1}]"
+            )
+        records = self.trajectory.frames[index]
+        if frozenset(records) != self.trajectory.actor_ids:
+            raise RuntimeError(f"ground actor inventory changed at replay frame {index}")
+
+        commands = [
+            self.carla.command.ApplyTransform(
+                self._actor_by_recorded_id[recorded_id],
+                self._transform(pose),
+            )
+            for recorded_id, pose in records.items()
+        ]
+        responses = self.client.apply_batch_sync(commands, False)
+        if len(responses) != len(commands):
+            raise RuntimeError(
+                f"CARLA returned {len(responses)} responses for {len(commands)} replay transforms"
+            )
+        failures = [
+            str(response.error)
+            for response in responses
+            if getattr(response, "error", None)
+        ]
+        if failures:
+            raise RuntimeError(
+                f"CARLA failed to apply recorded ground transforms at frame {index}: "
+                + "; ".join(failures)
+            )
+        self._current_frame_index = index
+        self._current_records = records
+
+    def actor_states(self) -> list[dict[str, Any]]:
+        states = []
+        for recorded_id, pose in self._current_records.items():
+            actor = self._actor_by_recorded_id[recorded_id]
+            states.append(
+                {
+                    "actor_id": int(actor.id),
+                    "track_id": int(actor.id),
+                    "type_id": pose.type_id,
+                    "role_name": pose.role_name,
+                    "location": list(pose.location),
+                    "rotation": list(pose.rotation),
+                    "velocity": list(pose.velocity),
+                    "bbox_extent": list(pose.bbox_extent),
+                }
+            )
+        return states
+
+    def fixed_signal_metadata(self) -> list[dict[str, Any]]:
+        return []
+
+    def fixed_signal_states(self) -> list[dict[str, Any]]:
+        return []
+
+    def native_signal_states(self) -> list[dict[str, Any]]:
+        lights = self.world.get_actors().filter("traffic.traffic_light")
+        return [
+            {
+                "traffic_light_id": int(light.id),
+                "junction": None,
+                "phase": "native",
+                "actual_state": str(light.get_state()).split(".")[-1],
+                "expected_state": None,
+            }
+            for light in lights
+        ]
+
+    def apply_fixed_signal_plan(self, elapsed_s: float = 0.0) -> None:
+        return None
+
+    def assert_fixed_signal_plan(self, elapsed_s: float = 0.0) -> None:
+        return None
+
+    def release_fixed_signal_plan(self) -> None:
+        return None
+
+    def metadata(self) -> dict[str, Any]:
+        return {
+            "ground_motion_mode": "recorded_open_loop",
+            "trajectory": self.trajectory.summary,
+        }
+
+    def close(self) -> None:
+        for actor in reversed(self.actors):
+            try:
+                actor.destroy()
+            except Exception:
+                pass
+        self.actors.clear()
+        self.routes.clear()
+        self._actor_by_recorded_id.clear()
+
+
 def _map_leaf(value: str) -> str:
     name = value.rstrip("/").rsplit("/", 1)[-1]
     return name[:-4] if name.endswith("_Opt") else name
