@@ -100,3 +100,5 @@ def test_runtime_map_and_timestep_must_match(tmp_path):
         GroundTrajectory.load(tmp_path, expected_dt=0.2)
     with pytest.raises(ValueError, match="does not match runtime map"):
         GroundTrajectory.load(tmp_path, expected_map="Town05")
+    with pytest.raises(ValueError, match="scene requires 3"):
+        GroundTrajectory.load(tmp_path, expected_frames=3)
