@@ -330,12 +330,20 @@ class RecordedGroundScenario:
                     ) from error
                 if pose.role_name and blueprint.has_attribute("role_name"):
                     blueprint.set_attribute("role_name", pose.role_name)
-                transform = self._transform(pose)
-                actor = self.world.try_spawn_actor(blueprint, transform)
+                recorded_transform = self._transform(pose)
+                spawn_z_offset_m = 0.25 if pose.type_id.startswith("vehicle.") else 0.0
+                spawn_transform = self._transform(pose, z_offset_m=spawn_z_offset_m)
+                actor = self.world.try_spawn_actor(blueprint, spawn_transform)
                 if actor is None:
+                    spawn_location = (
+                        pose.location[0],
+                        pose.location[1],
+                        pose.location[2] + spawn_z_offset_m,
+                    )
                     raise RuntimeError(
                         f"could not spawn replay actor role={pose.role_name!r} "
-                        f"type={pose.type_id!r} at {pose.location}"
+                        f"type={pose.type_id!r} at spawn_location={spawn_location}; "
+                        f"recorded_location={pose.location}"
                     )
                 actual_extent = actor.bounding_box.extent
                 actual_extent_values = (
@@ -354,6 +362,7 @@ class RecordedGroundScenario:
                         f"recorded={pose.bbox_extent}"
                     )
                 actor.set_simulate_physics(False)
+                actor.set_transform(recorded_transform)
                 self.actors.append(actor)
                 self._actor_by_recorded_id[recorded_id] = actor
 
@@ -375,12 +384,12 @@ class RecordedGroundScenario:
             self.close()
             raise
 
-    def _transform(self, pose: ActorPose) -> Any:
+    def _transform(self, pose: ActorPose, *, z_offset_m: float = 0.0) -> Any:
         return self.carla.Transform(
             self.carla.Location(
                 x=pose.location[0],
                 y=pose.location[1],
-                z=pose.location[2],
+                z=pose.location[2] + float(z_offset_m),
             ),
             self.carla.Rotation(
                 roll=pose.rotation[0],
