@@ -384,7 +384,7 @@ class RecordedGroundScenario:
 
         commands = [
             self.carla.command.ApplyTransform(
-                self._actor_by_recorded_id[recorded_id],
+                self._actor_by_recorded_id[recorded_id].id,
                 self._transform(pose),
             )
             for recorded_id, pose in records.items()
