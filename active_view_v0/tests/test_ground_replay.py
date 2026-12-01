@@ -127,12 +127,21 @@ class _FakeBlueprintLibrary:
         return _FakeBlueprint(type_id)
 
 
+class _FakeExtent:
+    x, y, z = 2.0, 1.0, 0.8
+
+
+class _FakeBoundingBox:
+    extent = _FakeExtent()
+
+
 class _FakeActor:
     def __init__(self, actor_id, blueprint, transform):
         self.id = actor_id
         self.type_id = blueprint.type_id
         self.attributes = dict(blueprint.attributes)
         self.transform = transform
+        self.bounding_box = _FakeBoundingBox()
         self.simulate_physics = True
         self.destroyed = False
 
