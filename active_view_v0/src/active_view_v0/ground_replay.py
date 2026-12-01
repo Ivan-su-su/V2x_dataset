@@ -337,8 +337,6 @@ class RecordedGroundScenario:
                         f"could not spawn replay actor role={pose.role_name!r} "
                         f"type={pose.type_id!r} at {pose.location}"
                     )
-                if pose.type_id.startswith("vehicle."):
-                    actor.set_autopilot(False)
                 actor.set_simulate_physics(False)
                 self.actors.append(actor)
                 self._actor_by_recorded_id[recorded_id] = actor
