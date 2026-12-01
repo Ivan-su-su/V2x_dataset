@@ -140,6 +140,7 @@ class _FakeActor:
         self.id = actor_id
         self.type_id = blueprint.type_id
         self.attributes = dict(blueprint.attributes)
+        self.spawn_transform = transform
         self.transform = transform
         self.bounding_box = _FakeBoundingBox()
         self.simulate_physics = True
@@ -147,6 +148,9 @@ class _FakeActor:
 
     def set_simulate_physics(self, enabled):
         self.simulate_physics = enabled
+
+    def set_transform(self, transform):
+        self.transform = transform
 
     def destroy(self):
         self.destroyed = True
@@ -213,6 +217,8 @@ def test_recorded_scenario_spawns_and_moves_kinematic_actors(tmp_path):
     ego = scenario.ego
     assert len(scenario.actors) == 2
     assert all(not actor.simulate_physics for actor in scenario.actors)
+    assert ego.spawn_transform.location.z == pytest.approx(0.25)
+    assert ego.transform.location.z == pytest.approx(0.0)
 
     scenario.apply_frame(1)
     ego_state = next(item for item in scenario.actor_states() if item["role_name"] == "regional_ego")
