@@ -197,6 +197,7 @@ def start_episode(
                 recording_dir,
                 expected_dt=scene.dt,
                 expected_map=str(carla_cfg["map"]),
+                expected_frames=scene.frame_count,
                 required_roles=regional["agent_sensors"].keys(),
             )
             scenario = RecordedGroundScenario(
