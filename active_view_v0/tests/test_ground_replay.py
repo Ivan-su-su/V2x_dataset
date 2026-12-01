@@ -86,6 +86,10 @@ def test_legacy_sensing_agents_must_cover_owned_actors(tmp_path):
 
 def test_gt_actor_without_replay_pose_is_rejected(tmp_path):
     _write_run(tmp_path, source_field="ground_actors", omit_actor=2)
+    metadata_path = tmp_path / "metadata.json"
+    metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+    metadata["scenario"]["owned_actor_ids"] = [1]
+    metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
     with pytest.raises(ValueError, match="GT actors have no replay trajectory"):
         GroundTrajectory.load(tmp_path)
 
