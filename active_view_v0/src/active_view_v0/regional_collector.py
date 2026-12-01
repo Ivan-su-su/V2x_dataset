@@ -149,6 +149,11 @@ def collect_regional(
             "keyframe_interval_s": collection_interval_s,
             "frame_interval_s": collection_interval_s,
             "decision_interval_s": decision_interval_s,
+            "ground_trajectory": {
+                "format_version": "active-view-ground-trajectory-v1",
+                "actor_source": "all_world_vehicles_and_pedestrians",
+                "interval_s": collection_interval_s,
+            },
             "scenario": scenario_meta,
             "corridor": corridor.as_dict(),
             "rsu_xyz": rsu_xyz,
@@ -297,6 +302,7 @@ def collect_regional(
                 visualization_record["annotated_global_bev_rgb"] = str(
                     annotated_path.relative_to(run_dir)
                 )
+            ground_actors = _collect_ground_actors(world)
             frame_record = {
                 "keyframe_index": keyframe_count,
                 "carla_frame": frame_id,
@@ -307,6 +313,7 @@ def collect_regional(
                 "evaluation_target_count": len(evaluation_gt),
                 "moving_evaluation_target_count": len(moving_gt),
                 "sensing_agents": sensing_agents,
+                "ground_actors": ground_actors,
                 "fixed_signal_states": scenario.fixed_signal_states(),
                 "native_signal_states": scenario.native_signal_states(),
                 "uav_decision": (
@@ -647,6 +654,42 @@ def _set_uav_mode_sensor_transforms(
                 carla.Rotation(),
             )
         )
+
+
+def _collect_ground_actors(world: Any) -> list[dict[str, Any]]:
+    """Record every dynamic ground actor, including non-sensing occluders."""
+    actors = list(world.get_actors().filter("vehicle.*")) + list(
+        world.get_actors().filter("walker.pedestrian.*")
+    )
+    records: list[dict[str, Any]] = []
+    for actor in sorted(actors, key=lambda item: int(item.id)):
+        transform = actor.get_transform()
+        velocity = actor.get_velocity()
+        records.append(
+            {
+                "actor_id": int(actor.id),
+                "track_id": int(actor.id),
+                "type_id": actor.type_id,
+                "role_name": actor.attributes.get("role_name", ""),
+                "location": [
+                    float(transform.location.x),
+                    float(transform.location.y),
+                    float(transform.location.z),
+                ],
+                "rotation": [
+                    float(transform.rotation.roll),
+                    float(transform.rotation.pitch),
+                    float(transform.rotation.yaw),
+                ],
+                "velocity": [float(velocity.x), float(velocity.y), float(velocity.z)],
+                "bbox_extent": [
+                    float(actor.bounding_box.extent.x),
+                    float(actor.bounding_box.extent.y),
+                    float(actor.bounding_box.extent.z),
+                ],
+            }
+        )
+    return records
 
 
 def _collect_gt(
