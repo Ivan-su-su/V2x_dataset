@@ -337,6 +337,22 @@ class RecordedGroundScenario:
                         f"could not spawn replay actor role={pose.role_name!r} "
                         f"type={pose.type_id!r} at {pose.location}"
                     )
+                actual_extent = actor.bounding_box.extent
+                actual_extent_values = (
+                    float(actual_extent.x),
+                    float(actual_extent.y),
+                    float(actual_extent.z),
+                )
+                if any(
+                    not math.isclose(actual, recorded, rel_tol=0.0, abs_tol=0.05)
+                    for actual, recorded in zip(actual_extent_values, pose.bbox_extent)
+                ):
+                    actor.destroy()
+                    raise RuntimeError(
+                        f"replay actor bounding box differs from recording for "
+                        f"role={pose.role_name!r}: live={actual_extent_values}, "
+                        f"recorded={pose.bbox_extent}"
+                    )
                 actor.set_simulate_physics(False)
                 self.actors.append(actor)
                 self._actor_by_recorded_id[recorded_id] = actor
