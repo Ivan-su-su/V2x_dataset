@@ -94,6 +94,7 @@ class GroundTrajectory:
         *,
         expected_dt: float | None = None,
         expected_map: str | None = None,
+        expected_frames: int | None = None,
         required_roles: Iterable[str] = (),
     ) -> "GroundTrajectory":
         run_dir = Path(run_dir).expanduser().resolve()
@@ -136,6 +137,10 @@ class GroundTrajectory:
         ]
         if len(manifest) < 2:
             raise ValueError(f"ground replay needs at least two recorded frames, found {len(manifest)}")
+        if expected_frames is not None and len(manifest) != int(expected_frames):
+            raise ValueError(
+                f"recording has {len(manifest)} frames but the scene requires {int(expected_frames)}"
+            )
 
         scenario_meta = metadata.get("scenario", {})
         owned_ids = frozenset(int(value) for value in scenario_meta.get("owned_actor_ids", []))
@@ -160,6 +165,19 @@ class GroundTrajectory:
             if not frame_path.is_file():
                 raise FileNotFoundError(f"missing recorded frame: {frame_path}")
             frame_record = json.loads(frame_path.read_text(encoding="utf-8"))
+            recorded_index = int(frame_record.get("keyframe_index", frame_index))
+            if recorded_index != frame_index:
+                raise ValueError(
+                    f"frame.json index {recorded_index} disagrees with manifest index {frame_index}"
+                )
+            manifest_carla_frame = item.get("carla_frame")
+            frame_carla_frame = frame_record.get("carla_frame")
+            if (
+                manifest_carla_frame is not None
+                and frame_carla_frame is not None
+                and int(manifest_carla_frame) != int(frame_carla_frame)
+            ):
+                raise ValueError(f"CARLA frame ID disagrees between manifest and frame.json at {frame_index}")
 
             elapsed_s = float(item["elapsed_s"])
             frame_elapsed_s = float(frame_record.get("elapsed_s", elapsed_s))
