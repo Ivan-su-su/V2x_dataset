@@ -56,7 +56,11 @@ def _overlay(base: dict, updates: dict, prefix: str = "") -> None:
         if isinstance(base[key], dict):
             if not isinstance(value, dict):
                 raise ValueError(f"{path} must be a mapping")
-            if path in {"carla.weather.overrides", "regional.agent_sensors"}:
+            if path == "regional.lane_traffic.vehicles":
+                if not isinstance(base[key], dict):
+                    raise ValueError("regional.lane_traffic.vehicles must be a mapping")
+                base[key].update(copy.deepcopy(value))
+            elif path in {"carla.weather.overrides", "regional.agent_sensors"}:
                 base[key] = copy.deepcopy(value)
             else:
                 _overlay(base[key], value, path)

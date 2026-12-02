@@ -417,3 +417,37 @@ def test_all_five_fixed_grid_scene_descriptors_resolve_and_match_the_patrol_plan
         assert observed_counts == counts
         assert regional["density_validation"]["minimum_targets_per_frame"] == 12
         assert regional["density_validation"]["maximum_targets_per_frame"] == 25
+
+
+def test_scene_overlay_merges_target_roles_without_replacing_shared_cav_routes():
+    cfg = {
+        "regional": {
+            "lane_traffic": {
+                "vehicles": {
+                    "regional_ego": {"group": "ego", "route_junctions": [396, 53]},
+                    "regional_car2": {"group": "car2", "route_junctions": [396, 838]},
+                    "regional_car3": {"group": "car2", "route_junctions": [1292, 1574]},
+                }
+            }
+        }
+    }
+    _overlay(cfg, {
+        "regional": {
+            "lane_traffic": {
+                "vehicles": {
+                    "regional_target_a_01": {
+                        "group": "side",
+                        "junction_id": 838,
+                        "route_junctions": [838],
+                    }
+                }
+            }
+        }
+    })
+
+    vehicles = cfg["regional"]["lane_traffic"]["vehicles"]
+    assert set(vehicles) == {
+        "regional_ego", "regional_car2", "regional_car3", "regional_target_a_01"
+    }
+    assert vehicles["regional_ego"]["route_junctions"] == [396, 53]
+    assert vehicles["regional_target_a_01"]["junction_id"] == 838
