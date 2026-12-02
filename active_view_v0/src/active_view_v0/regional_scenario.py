@@ -528,7 +528,16 @@ class RegionalIntersectionScenario:
         if fixed_target:
             existing.update((int(item.id), item)
                             for item in self.world.get_actors().filter("vehicle.*"))
-        occupied = [(item, item.get_location()) for item in existing.values()] if fixed_target else []
+        # Separate following traffic on a lane. Adjacent legal lanes are
+        # allowed to carry cars side-by-side; CARLA checks their actual hulls.
+        occupied = []
+        if fixed_target:
+            carla_map = self.world.get_map()
+            for item in existing.values():
+                location = item.get_location()
+                waypoint = carla_map.get_waypoint(location)
+                if waypoint is not None:
+                    occupied.append((item, location, (int(waypoint.road_id), int(waypoint.lane_id))))
         attempted_positions = []
         actor = None
         spawn_shift_m = 0.0
@@ -537,8 +546,9 @@ class RegionalIntersectionScenario:
             start = candidate_route[0].transform
             blockers = [
                 str(other.attributes.get("role_name", "")) or str(other.id)
-                for other, location in occupied
-                if float(location.distance(start.location)) < 9.0
+                for other, location, lane in occupied
+                if lane == (int(candidate_route[0].road_id), int(candidate_route[0].lane_id))
+                and float(location.distance(start.location)) < 9.0
             ]
             details = {
                 "shift_m": round(shift_m, 2),

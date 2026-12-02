@@ -539,3 +539,11 @@ def test_forward_spawn_candidates_respect_limit_and_route_length():
         route, [0.0], forward_limit_m=10.0, minimum_remaining_m=16.0,
     )
     assert [offset for offset, _ in candidates] == [0.0, -2.0, -4.0]
+
+
+
+def test_short_fixed_grid_smoke_does_not_require_legacy_ego_phase_windows():
+    cfg = resolve_scene("Town05/scene_0028", project=PROJECT).config
+    cfg["regional"]["duration_s"] = 2.0
+    cfg["regional"]["frame_count"] = 20
+    validate_config(cfg)

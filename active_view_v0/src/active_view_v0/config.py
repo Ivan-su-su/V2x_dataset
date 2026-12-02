@@ -216,7 +216,8 @@ def validate_config(cfg: dict[str, Any]) -> None:
         early_end = float(validation.get("early_end_s", 14.0))
         late_start = float(validation.get("late_start_s", 16.0))
         duration = float(regional.get("duration_s", key_dt))
-        if not 0.0 <= early_end < late_start <= duration:
+        if (cfg.get("collection", {}).get("mode", "ego_centric") != "fixed_grid"
+                and not 0.0 <= early_end < late_start <= duration):
             raise ValueError("regional.validation requires 0 <= early_end < late_start <= duration")
         if int(validation.get("minimum_late_targets", 1)) < 1:
             raise ValueError("regional.validation.minimum_late_targets must be positive")
