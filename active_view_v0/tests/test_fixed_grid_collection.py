@@ -511,3 +511,31 @@ def test_spawn_route_candidates_back_off_upstream_on_the_same_lane():
     assert [route[0].transform.location.x for _, route in candidates] == [
         100.0, 98.0, 96.0, 94.0
     ]
+
+
+def test_forward_spawn_candidates_work_at_a_road_end_without_predecessors():
+    route = [_SpawnWaypoint(x) for x in range(0, 61, 2)]
+    route[0].previous = lambda distance: []
+    route[20].is_junction = True
+    route[20].get_junction = lambda: type("Junction", (), {"id": 838})()
+    candidates = _spawn_route_candidates(
+        route, [0.0, 2.0, 4.0, 6.0],
+        forward_limit_m=48.0, required_junction=838,
+    )
+    assert candidates[0][0] == 0.0
+    assert candidates[1][0] == -2.0
+    assert candidates[-1][0] == -38.0
+    assert all(route[20] in candidate for _, candidate in candidates)
+    assert all(not candidate[0].is_junction for _, candidate in candidates)
+    assert candidates[-1][1][0].transform.location.x == 38.0
+
+
+def test_forward_spawn_candidates_respect_limit_and_route_length():
+    route = [_SpawnWaypoint(x) for x in range(0, 21, 2)]
+    route[0].previous = lambda distance: []
+    # A candidate that would shorten the route must extend its actual tail.
+    route[-1].next = lambda distance: []
+    candidates = _spawn_route_candidates(
+        route, [0.0], forward_limit_m=10.0, minimum_remaining_m=16.0,
+    )
+    assert [offset for offset, _ in candidates] == [0.0, -2.0, -4.0]

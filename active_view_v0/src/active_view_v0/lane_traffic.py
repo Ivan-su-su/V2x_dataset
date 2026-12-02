@@ -9,7 +9,7 @@ from math import ceil, inf, isfinite
 def validate_lane_traffic(regional: dict) -> None:
     plan = regional["lane_traffic"]
     if (not isinstance(plan, dict) or not {"vehicles", "junction_ids"} <= set(plan)
-            or set(plan) - {"vehicles", "junction_ids", "layout", "spawn_backoff_offsets_m"}):
+            or set(plan) - {"vehicles", "junction_ids", "layout", "spawn_backoff_offsets_m", "spawn_forward_limit_m"}):
         raise ValueError("lane_traffic needs vehicles and junction_ids")
     backoff_offsets = plan.get("spawn_backoff_offsets_m", [0.0])
     if (
@@ -25,6 +25,9 @@ def validate_lane_traffic(regional: dict) -> None:
         raise ValueError(
             "spawn_backoff_offsets_m must start at 0 and contain strictly increasing nonnegative distances"
         )
+    forward_limit = plan.get("spawn_forward_limit_m", 0.0)
+    if type(forward_limit) not in (int, float) or not isfinite(forward_limit) or forward_limit < 0:
+        raise ValueError("spawn_forward_limit_m must be a finite nonnegative distance")
     cycle = regional.get("native_signal_cycle_s")
     if (not isinstance(cycle, dict) or set(cycle) != {"green", "yellow", "red"}
             or any(not isfinite(float(v)) or float(v) <= 0 for v in cycle.values())):

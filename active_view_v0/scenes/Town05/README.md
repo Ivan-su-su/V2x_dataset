@@ -143,20 +143,24 @@ python scripts/check_fixed_grid_scenes.py \
   --output reports/fixed_grid_preflight.json
 
 # 五条场景各做 10 秒冒烟采集（每条 100 帧）
+BATCH="smoke_$(date +%Y%m%d_%H%M%S)"
 for n in 0028 0029 0030 0031 0032; do
   python -m active_view_v0.regional_collector \
     --scene "Town05/scene_${n}" \
-    --run-name smoke_10s \
+    --batch "$BATCH" \
     --duration-s 10 \
     --overwrite
 done
 
 # 五条场景完整采集（每条 600 帧）
+BATCH="$(date +%Y%m%d_%H%M%S)"
 for n in 0028 0029 0030 0031 0032; do
   python -m active_view_v0.regional_collector \
     --scene "Town05/scene_${n}" \
-    --run-name collect_001
+    --batch "$BATCH"
 done
 ```
 
 预检应检查有向路线顺序、最小 9 m 起点间距、传感器位置和 600 帧时钟。10 秒冒烟采集只检查生成/传感器/写盘，不用于判断 B/C 目标窗或完整 GT 密度。正式 60 秒采集后检查每条 collection_status.json、dataset_health.json 和 600 个 frame 记录。
+
+固定区目标车的 nominal waypoint 可能位于道路起点或与静态场景碰撞；不能把 OpenDRIVE 路线连通等同于实际可生成。采集尝试原始点、原车道上游点及同一已解析路线的前向非路口点（最多 48 m，不能跳过目标路口，需保留最短路线长度）。目标车起点与已存在车辆至少相距 9 m，实际偏移与生成高度记录在 metadata.json 中。10 秒实采用于验证 Actor 生成；几何预检本身不证明物理可生成。修正起点可能改变原定 A/B/C 到达时间，完整采集后必须核对实际时序。
