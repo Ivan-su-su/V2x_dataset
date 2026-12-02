@@ -9,6 +9,128 @@
 
 ---
 
+# Fixed-grid collection mode：固定世界坐标区域采集
+
+在原有 Ego-centric 采集配置上增加独立的 collection.mode: fixed_grid。旧配置没有该字段时默认仍走原来的 Ego-centric 流程，原 regional_collector 的采集行为和 5×5 UAV 候选视点不变。
+
+Fixed-grid 复用现有 RegionalIntersectionScenario、SensorRig、同步 CARLA tick、点云保存、GT 序列化和 ground_actors 轨迹记录；只新增固定世界坐标 ROI 的布局解析和单 UAV / 多 RSU 传感器布置。它只负责采集，不在本仓库实现 UAV open-loop 策略、推理或 RL。
+
+## 固定区域约定
+
+Town05 首版区域：
+
+- 世界坐标中心：[-78.0, 0.0, 0.0]
+- 区域大小：300 × 300 m
+- yaw：0°
+- 世界坐标边界：x ∈ [-228, 72]、y ∈ [-150, 150]
+- 采集：60 秒、10 Hz、600 帧
+- UAV 初始位置：[-78.0, 0.0, 40.0]
+- UAV LiDAR 沿用 Town05 原配置：64 channels、80 m range、200k points/s、10 Hz、垂直 FOV [-90°, -5°]
+
+三个 RSU 位置：
+
+| Sensor | World XYZ (m) |
+|---|---|
+| rsu_lidar | [-202.818, 12.376, 7.0] |
+| rsu2_lidar | [-201.019, -78.410, 7.055] |
+| rsu3_lidar | [41.795, -12.680, 7.0] |
+
+CAV、RSU、UAV 各自保留独立的 LiDAR binary 和 transform。metadata.json 中的 sensor_agent_types 将它们标记为 vehicle、rsu 和 drone；同类型 Agent 的聚合属于学习/推理端，本采集端不提前合并原始点云。
+
+## 配置接口
+
+以下是 scene config 的固定区域部分。每个场景仍须提供真实、连续且经过 CARLA 地图验证的 regional.lane_traffic.vehicles.*.lanes OpenDRIVE 路段；这里不使用虚构 road/lane ID。
+
+```yaml
+collection:
+  mode: fixed_grid
+
+dataset:
+  schema_version: 1
+  scene_id: Town05/scene_0028
+  family_id: town05_fixed_grid
+  uav_initial_world_xyz: [-78.0, 0.0, 40.0]
+
+fixed_grid:
+  center_world_xyz: [-78.0, 0.0, 0.0]
+  size_xy_m: [300.0, 300.0]
+  yaw_deg: 0.0
+  rsus:
+    - {name: rsu_lidar,  world_xyz: [-202.818, 12.376, 7.0]}
+    - {name: rsu2_lidar, world_xyz: [-201.019, -78.410, 7.055]}
+    - {name: rsu3_lidar, world_xyz: [41.795, -12.680, 7.0]}
+
+regional:
+  collection_interval_s: 0.1
+  frame_count: 600
+  density_validation:
+    minimum_targets_per_frame: 30
+    maximum_targets_per_frame: 40
+    target_band_min_fraction: 0.8
+    target_median_band: [34, 36]
+  junction_1_id: 838
+  junction_2_id: 1574
+  agent_sensors:
+    regional_ego: ego_lidar
+    regional_car2: cav2_lidar
+    regional_car3: cav3_lidar
+  lane_traffic:
+    # Compatibility anchors for the existing scene/corridor resolver.
+    # The fixed_grid section above is authoritative for the ROI and all RSUs.
+    layout:
+      grid_center_world_xyz: [-78.0, 0.0, 0.0]
+      rsu_world_xyz: [-202.818, 12.376, 7.0]
+    junction_ids: [53, 396, 562, 838, 979, 1126, 1292, 1574, 1722, 1882, 2062, 2086, 2240]
+    vehicles: {}  # Populate with sensing CAVs and non-sensing target vehicles.
+
+scoring:
+  roi_mode: regional_fixed
+  regional_roi:
+    forward_m: [-150.0, 150.0]
+    right_m: [-150.0, 150.0]
+  base_sensors: [ego_lidar, cav2_lidar, cav3_lidar, rsu_lidar, rsu2_lidar, rsu3_lidar]
+  ignore_roles: [regional_ego, regional_car2, regional_car3]
+```
+
+regional.lane_traffic.layout 保留旧 scene resolver 所需的单 RSU / grid-center 参考字段；真正的三 RSU 位置以 fixed_grid.rsus 为准。regional.agent_sensors 和 scoring.base_sensors 可以列出任意数量的 CAV / RSU LiDAR。
+
+首版 CAV 路线仍按已讨论的 junction chain 配置，并逐段落实为 OpenDRIVE 路段：
+
+- Ego：J1882 → J53 → J979 → J1722 → J2240
+- CAV-2：J562 → J838 → J396 → J53 → J979 → J838
+- CAV-3：J1126 → J1292 → J1574 → J2086 → J2062
+
+## GT 密度验收
+
+dataset_health.json 报告每帧固定区域内、排除三个协作 CAV 后的评价 GT 数量、移动目标数和四象限分布。默认验收目标为：
+
+- 每帧 30–40 个评价 GT；
+- 中位数 34–36；
+- 至少 80% 的帧落在 30–40 个 GT 区间。
+
+密度未通过时采集仍会完整结束并保留原始数据，但会输出 warning；正式训练前应先检查 dataset_health.json 和场景预览，不应把配置中的车辆库存数当成每帧实际 GT 数。
+
+## 采集命令与输出
+
+固定区域 config 仍通过原采集入口启动：
+
+```bash
+export FIXED_GRID_CONFIG=/path/to/town05_fixed_grid_scene_0028.yaml
+python -m active_view_v0.regional_collector \
+  --config "$FIXED_GRID_CONFIG" \
+  --overwrite
+
+# Or, after registering a scene.yaml descriptor:
+python -m active_view_v0.regional_collector \
+  --scene Town05/scene_0028 \
+  --run-name collect_001 \
+  --overwrite
+```
+
+程序根据 collection.mode 自动分发到 fixed_grid_collector。输出仍使用 metadata.json、manifest.jsonl、effective_config.yaml、collection_status.json、dataset_health.json 和 frames/XXXXXX/frame.json。每帧的 ground_actors 保留完整动态地面 Actor 清单，格式继续满足现有 GroundTrajectory 的 ground_actors 读取约定。
+
+---
+
 # ActiveView-v1.3：20 秒、10 Hz、双向动态车流
 
 主配置升级为 `configs/dense_dynamic_town03_20s.yaml`。v1.2 预览表明 Ego 在 10 秒

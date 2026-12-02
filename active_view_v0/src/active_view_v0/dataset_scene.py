@@ -56,8 +56,8 @@ def _overlay(base: dict, updates: dict, prefix: str = "") -> None:
         if isinstance(base[key], dict):
             if not isinstance(value, dict):
                 raise ValueError(f"{path} must be a mapping")
-            if path == "carla.weather.overrides":
-                base[key] = copy.deepcopy(value)  # validated by the legacy weather schema
+            if path in {"carla.weather.overrides", "regional.agent_sensors"}:
+                base[key] = copy.deepcopy(value)
             else:
                 _overlay(base[key], value, path)
         else:
@@ -113,7 +113,9 @@ def resolve_scene(scene_id: str, project: Path = PROJECT) -> DatasetScene:
     cfg = {key: value for key, value in load_config(baseline, validate=False).items()
            if key not in {"_config_path", "output", "recipe"}}
     overrides = raw.get("overrides", {})
-    if not isinstance(overrides, dict) or set(overrides) - {"regional", "scoring", "grid", "sensors", "oracle", "carla"}:
+    if not isinstance(overrides, dict) or set(overrides) - {
+        "regional", "scoring", "grid", "sensors", "oracle", "carla", "collection", "fixed_grid"
+    }:
         raise ValueError("invalid scene overrides")
     if "carla" in overrides and (
         not isinstance(overrides["carla"], dict)
@@ -135,7 +137,7 @@ def load_frozen_scene(path: str | Path) -> DatasetScene:
     cfg = yaml.safe_load(contents)
     if not isinstance(cfg, dict) or "dataset" not in cfg:
         raise ValueError("pass an effective_config.yaml from activeview run, or use --scene")
-    # collect_regional() writes the run's output location into effective_config.yaml.
+    # Collectors write the run's output location into effective_config.yaml.
     # It is run metadata, not part of the frozen scene definition.
     cfg.pop("output", None)
     cfg.pop("_config_path", None)

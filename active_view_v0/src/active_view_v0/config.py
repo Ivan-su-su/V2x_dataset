@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import copy
+import math
+import re
 from pathlib import Path
 from typing import Any
 
@@ -23,6 +25,13 @@ DEFAULTS: dict[str, Any] = {
     "output": {
         "root": "./datasets/active_view_v0",
         "run_name": "town03_pilot_001",
+    },
+    "collection": {"mode": "ego_centric"},
+    "fixed_grid": {
+        "center_world_xyz": None,
+        "size_xy_m": None,
+        "yaw_deg": 0.0,
+        "rsus": [],
     },
     "scenario": {
         "junction_id": None,
@@ -244,6 +253,122 @@ def validate_config(cfg: dict[str, Any]) -> None:
                 raise ValueError(
                     f"scoring.regional_roi.{key} must contain increasing [min, max]"
                 )
+
+    collection_mode = str(cfg.get("collection", {}).get("mode", "ego_centric"))
+    if collection_mode not in {"ego_centric", "fixed_grid"}:
+        raise ValueError("collection.mode must be ego_centric or fixed_grid")
+    if collection_mode == "fixed_grid":
+        fixed = cfg["fixed_grid"]
+        center = fixed.get("center_world_xyz")
+        size_xy = fixed.get("size_xy_m")
+        if (not isinstance(center, list) or len(center) != 3
+                or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in center)):
+            raise ValueError("fixed_grid.center_world_xyz must contain three finite world coordinates")
+        if (not isinstance(size_xy, list) or len(size_xy) != 2
+                or any(not isinstance(value, (int, float)) or not math.isfinite(value) or value <= 0
+                       for value in size_xy)):
+            raise ValueError("fixed_grid.size_xy_m must contain two positive finite dimensions")
+        if not math.isfinite(float(fixed.get("yaw_deg", 0.0))):
+            raise ValueError("fixed_grid.yaw_deg must be finite")
+
+        rsus = fixed.get("rsus")
+        if not isinstance(rsus, list) or not rsus:
+            raise ValueError("fixed_grid.rsus must contain at least one RSU")
+        rsu_names = []
+        for rsu in rsus:
+            if not isinstance(rsu, dict):
+                raise ValueError("each fixed_grid RSU must be a mapping")
+            name = str(rsu.get("name", ""))
+            xyz = rsu.get("world_xyz")
+            if not re.fullmatch(r"rsu[0-9]*_lidar", name):
+                raise ValueError(f"invalid fixed_grid RSU sensor name: {name!r}")
+            if (not isinstance(xyz, list) or len(xyz) != 3
+                    or any(not isinstance(value, (int, float)) or not math.isfinite(value) for value in xyz)):
+                raise ValueError(f"{name}.world_xyz must contain three finite coordinates")
+            rotation = rsu.get("rotation_rpy_deg", [0.0, 0.0, 0.0])
+            if (not isinstance(rotation, list) or len(rotation) != 3
+                    or any(not isinstance(value, (int, float)) or not math.isfinite(value)
+                           for value in rotation)):
+                raise ValueError(f"{name}.rotation_rpy_deg must contain three finite angles")
+            rsu_names.append(name)
+        if len(rsu_names) != len(set(rsu_names)):
+            raise ValueError("fixed_grid RSU sensor names must be unique")
+
+        dataset = cfg.get("dataset")
+        if (not isinstance(dataset, dict) or dataset.get("schema_version") != 1
+                or not re.fullmatch(r"Town[0-9]{2}(?:HD)?/scene_[0-9]{4,}",
+                                    str(dataset.get("scene_id", "")))
+                or not re.fullmatch(r"[a-z0-9][a-z0-9_-]{0,79}",
+                                    str(dataset.get("family_id", "")))):
+            raise ValueError("fixed_grid collection requires dataset schema_version, scene_id and family_id")
+        initial_uav = dataset.get("uav_initial_world_xyz")
+        if (not isinstance(initial_uav, list) or len(initial_uav) != 3
+                or any(not isinstance(value, (int, float)) or not math.isfinite(value)
+                       for value in initial_uav)):
+            raise ValueError("dataset.uav_initial_world_xyz must contain three finite world coordinates")
+
+        regional = cfg.get("regional", {})
+        if not regional.get("lane_traffic"):
+            raise ValueError("fixed_grid collection requires regional.lane_traffic with explicit vehicle routes")
+        lane_layout = regional["lane_traffic"].get("layout")
+        if not isinstance(lane_layout, dict):
+            raise ValueError("fixed_grid lane_traffic.layout must retain the legacy reference anchors")
+        first_rsu_xyz = [float(value) for value in rsus[0]["world_xyz"]]
+        if any(
+            abs(float(actual) - float(expected)) > 1e-6
+            for actual, expected in zip(lane_layout["grid_center_world_xyz"], center)
+        ):
+            raise ValueError("regional.lane_traffic.layout.grid_center_world_xyz must match fixed_grid.center_world_xyz")
+        if any(
+            abs(float(actual) - float(expected)) > 1e-6
+            for actual, expected in zip(lane_layout["rsu_world_xyz"], first_rsu_xyz)
+        ):
+            raise ValueError("regional.lane_traffic.layout.rsu_world_xyz must match the first fixed_grid RSU")
+        if roi_mode != "regional_fixed":
+            raise ValueError("fixed_grid collection requires scoring.roi_mode=regional_fixed")
+        agent_sensors = regional.get("agent_sensors", {})
+        if not isinstance(agent_sensors, dict) or "regional_ego" not in agent_sensors:
+            raise ValueError("fixed_grid regional.agent_sensors must include regional_ego")
+        cav_names = [str(value) for value in agent_sensors.values()]
+        if any(not re.fullmatch(r"[a-z][a-z0-9_]*_lidar", name) for name in cav_names):
+            raise ValueError("fixed_grid CAV sensor names must be lowercase *_lidar identifiers")
+        if set(cav_names).intersection(rsu_names):
+            raise ValueError("CAV and RSU sensor names must be distinct")
+        base_names = list(cfg["scoring"].get("base_sensors", []))
+        expected_base_sensors = set(cav_names) | set(rsu_names)
+        if len(base_names) != len(set(base_names)) or set(base_names) != expected_base_sensors:
+            raise ValueError("scoring.base_sensors must list every CAV and RSU LiDAR exactly once")
+
+        dt = float(cfg["carla"]["fixed_delta_seconds"])
+        collection_dt = float(regional.get("collection_interval_s", dt))
+        if not math.isclose(collection_dt, dt, rel_tol=0.0, abs_tol=1e-6):
+            raise ValueError("fixed_grid collection_interval_s must equal fixed_delta_seconds (10 Hz replay)")
+        half_forward, half_right = float(size_xy[0]) / 2.0, float(size_xy[1]) / 2.0
+        regional_roi = cfg["scoring"]["regional_roi"]
+        expected_bounds = {
+            "forward_m": [-half_forward, half_forward],
+            "right_m": [-half_right, half_right],
+        }
+        for key, expected in expected_bounds.items():
+            actual = [float(value) for value in regional_roi[key]]
+            if any(abs(a - b) > 1e-6 for a, b in zip(actual, expected)):
+                raise ValueError(f"scoring.regional_roi.{key} must match fixed_grid.size_xy_m")
+
+        density = regional.get("density_validation", {})
+        target_band = [
+            density.get("minimum_targets_per_frame", 30),
+            density.get("maximum_targets_per_frame", 40),
+        ]
+        median_band = density.get("target_median_band", [34, 36])
+        fraction = float(density.get("target_band_min_fraction", 0.8))
+        for name, band in (("target_count_band", target_band), ("target_median_band", median_band)):
+            if (not isinstance(band, list) or len(band) != 2
+                    or any(type(value) is not int or value < 0 for value in band)
+                    or band[0] > band[1]):
+                raise ValueError(f"regional.density_validation.{name} must be two ordered nonnegative integers")
+        if not 0.0 < fraction <= 1.0:
+            raise ValueError("regional.density_validation.target_band_min_fraction must be in (0, 1]")
+
     tau = cfg["scoring"].get("quality_tau_points", {})
     if any(float(value) <= 0 for value in tau.values()):
         raise ValueError("all scoring.quality_tau_points values must be positive")

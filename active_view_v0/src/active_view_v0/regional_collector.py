@@ -802,18 +802,53 @@ def _collect_gt_in_ego_roi(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Collect the regional 25-view Active AirV2X pilot")
-    parser.add_argument("--config", required=True, type=Path)
+    parser = argparse.ArgumentParser(
+        description="Collect ActiveView data in Ego-centric or fixed-grid mode"
+    )
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path)
+    source.add_argument("--scene", help="registered scene ID, e.g. Town05/scene_0028")
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--duration-s", type=float, default=None)
     parser.add_argument("--run-name", default=None)
     args = parser.parse_args()
-    collect_regional(
-        args.config,
-        overwrite=args.overwrite,
-        duration_s=args.duration_s,
-        run_name=args.run_name,
-    )
+    if args.scene is not None:
+        from .dataset_scene import data_root, resolve_scene
+        from .fixed_grid_collector import collect_fixed_grid
+
+        scene = resolve_scene(args.scene)
+        if scene.config.get("collection", {}).get("mode") != "fixed_grid":
+            parser.error("--scene must resolve to a collection.mode: fixed_grid scene")
+        cfg = scene.config
+        cfg["output"] = {
+            "root": str(data_root() / scene.scene_id / "fixed_grid"),
+            "run_name": args.run_name or "collect_001",
+        }
+        collect_fixed_grid(
+            cfg,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+        )
+        return
+
+    cfg = load_config(args.config)
+    collection_mode = str(cfg.get("collection", {}).get("mode", "ego_centric"))
+    if collection_mode == "fixed_grid":
+        from .fixed_grid_collector import collect_fixed_grid
+
+        collect_fixed_grid(
+            args.config,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            run_name=args.run_name,
+        )
+    else:
+        collect_regional(
+            args.config,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            run_name=args.run_name,
+        )
 
 
 if __name__ == "__main__":
