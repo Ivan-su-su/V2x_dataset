@@ -1,59 +1,12 @@
 schema_version: 1
 scene_id: Town05/scene_0031
 family_id: town05_fixed_grid
-baseline_yaml: ../../../../configs/town05_60s.yaml
+baseline_yaml: ../../../../configs/town05_fixed_grid_base.yaml
 uav_initial_world_xyz: [-78.0, 0.0, 40.0]
 overrides:
-  collection:
-    mode: fixed_grid
-  fixed_grid:
-    center_world_xyz: [-78.0, 0.0, 0.0]
-    size_xy_m: [300.0, 300.0]
-    yaw_deg: 0.0
-    rsus:
-      - {name: rsu_lidar, world_xyz: [-202.818, 12.376, 7]}
-      - {name: rsu2_lidar, world_xyz: [-201.019, -78.41, 7.055]}
-      - {name: rsu3_lidar, world_xyz: [41.795, -12.68, 7]}
   regional:
-    junction_1_id: 838
-    junction_2_id: 1574
-    agent_sensors:
-      regional_ego: ego_lidar
-      regional_car2: cav2_lidar
-      regional_car3: cav3_lidar
-    tracked_roles: [regional_ego, regional_car2, regional_car3]
-    density_validation:
-      minimum_targets_per_frame: 12
-      maximum_targets_per_frame: 25
-      target_band_min_fraction: 0.8
-      target_median_band: [16, 22]
     lane_traffic:
-      layout:
-        grid_center_world_xyz: [-78.0, 0.0, 0.0]
-        rsu_world_xyz: [-202.818, 12.376, 7.0]
-      junction_ids: [53, 396, 562, 838, 1126, 1292, 1574, 1722, 2086]
       vehicles:
-        regional_ego:
-          group: ego
-          speed_mps: 5.0
-          route_junctions: [396, 53, 1126, 1292]
-          start_distance_before_first_junction_m: 30.0
-          minimum_route_length_m: 340.0
-          preferred_entry_yaw_deg: 0.0
-        regional_car2:
-          group: car2
-          speed_mps: 5.0
-          route_junctions: [396, 838, 562, 1722]
-          start_distance_before_first_junction_m: 30.0
-          minimum_route_length_m: 340.0
-          preferred_entry_yaw_deg: -90.0
-        regional_car3:
-          group: car2
-          speed_mps: 5.0
-          route_junctions: [1292, 1574, 2086]
-          start_distance_before_first_junction_m: 30.0
-          minimum_route_length_m: 340.0
-          preferred_entry_yaw_deg: -90.0
         regional_target_a_01:
           group: side
           speed_mps: 5.0
@@ -234,12 +187,5 @@ overrides:
           minimum_route_length_m: 340.0
           approach_index: 1
           preferred_entry_yaw_deg: 0
-  scoring:
-    roi_mode: regional_fixed
-    regional_roi:
-      forward_m: [-150.0, 150.0]
-      right_m: [-150.0, 150.0]
-    base_sensors: [ego_lidar, cav2_lidar, cav3_lidar, rsu_lidar, rsu2_lidar, rsu3_lidar]
-    ignore_roles: [regional_ego, regional_car2, regional_car3]
   carla:
     seed: 2804
