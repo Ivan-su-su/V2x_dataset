@@ -18,6 +18,7 @@ class VehicleRoute:
     actor: Any
     path: list[Any]
     color: str
+    waypoints: list[Any] | None = None
 
 
 class RegionalIntersectionScenario:
@@ -204,10 +205,10 @@ class RegionalIntersectionScenario:
         self._spawn_background(int(regional["background_vehicle_count"]))
 
     def _setup_lane_traffic(self, plan: dict) -> None:
-        from .lane_traffic import resolve_lanes, traffic_manager_path
+        from .lane_traffic import resolve_vehicle_route, traffic_manager_path
 
         carla_map = self.world.get_map()
-        routes = {role: resolve_lanes(carla_map, spec["lanes"])
+        routes = {role: resolve_vehicle_route(carla_map, spec)
                   for role, spec in plan["vehicles"].items()}
         # Retain CARLA's mutually exclusive native light groups and priorities.
         # Shorter cycles give transverse approaches a chance in a 60 s clip.
@@ -252,6 +253,8 @@ class RegionalIntersectionScenario:
         return self.routes["regional_ego"].actor
 
     def metadata(self) -> dict[str, Any]:
+        from .lane_traffic import compress_route_segments, route_junction_sequence
+
         return {
             "corridor": self.corridor.as_dict(),
             "routes": {
@@ -259,6 +262,8 @@ class RegionalIntersectionScenario:
                     "actor_id": int(item.actor.id),
                     "color": item.color,
                     "xyz": [[float(p.x), float(p.y), float(p.z)] for p in item.path],
+                    "junction_sequence": route_junction_sequence(item.waypoints or []),
+                    "lane_segments": compress_route_segments(item.waypoints or []),
                     **({"junction_exit_xyz": self._lane_crossings[role]}
                        if role in self._lane_crossings else {}),
                 }
@@ -450,6 +455,7 @@ class RegionalIntersectionScenario:
             actor=actor,
             path=path,
             color=self.COLORS.get(role, "#64748b"),
+            waypoints=route,
         )
 
     def _configure_fixed_signal_plan(

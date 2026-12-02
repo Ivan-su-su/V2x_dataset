@@ -6,6 +6,12 @@ from active_view_v0.config import load_config, validate_config
 from active_view_v0.dataset_scene import PROJECT, _overlay, resolve_scene
 from active_view_v0.fixed_grid_collector import summarize_fixed_grid_health
 from active_view_v0.fixed_grid_layout import build_fixed_grid_layout
+from active_view_v0.lane_traffic import (
+    compress_route_segments,
+    resolve_junction_route,
+    route_junction_sequence,
+    validate_lane_traffic,
+)
 
 
 def _fixed_grid_config():
@@ -267,3 +273,147 @@ def test_fixed_grid_scene_descriptor_resolves_with_legacy_scene_base(tmp_path):
     assert scene.decision_ticks == 10
     assert len(scene.config["fixed_grid"]["rsus"]) == 3
     assert len(scene.config["regional"]["agent_sensors"]) == 3
+
+
+class _FakeLocation:
+    def __init__(self, x):
+        self.x, self.y, self.z = float(x), 0.0, 0.0
+
+    def distance(self, other):
+        return abs(self.x - other.x)
+
+
+class _FakeWaypoint:
+    def __init__(self, index, junction_id=None, road_id=None):
+        self.road_id = int(road_id if road_id is not None else index + 1)
+        self.lane_id = -1
+        self.s = float(index * 2)
+        self.is_junction = junction_id is not None
+        self.lane_type = "Driving"
+        self._junction = type("Junction", (), {"id": junction_id})()
+        self.transform = type("Transform", (), {
+            "location": _FakeLocation(index * 2),
+            "rotation": type("Rotation", (), {"yaw": 0.0})(),
+        })()
+        self._next = []
+        self._previous = []
+
+    def next(self, _distance):
+        return self._next
+
+    def previous(self, _distance):
+        return self._previous
+
+    def get_junction(self):
+        return self._junction
+
+
+class _FakeMap:
+    def __init__(self, waypoints):
+        self.waypoints = waypoints
+
+    def generate_waypoints(self, _distance):
+        return self.waypoints
+
+
+def test_junction_route_resolver_follows_the_declared_order_and_exports_lane_segments():
+    junction_ids = [None] * 5 + [396, None, 53, None, 1126, None, 1292] + [None] * 18
+    waypoints = [
+        _FakeWaypoint(index, junction_id=value)
+        for index, value in enumerate(junction_ids)
+    ]
+    for left, right in zip(waypoints, waypoints[1:]):
+        left._next = [right]
+        right._previous = [left]
+
+    route = resolve_junction_route(
+        _FakeMap(waypoints),
+        [396, 53, 1126, 1292],
+        start_distance_before_first_junction_m=2.0,
+        minimum_route_length_m=30.0,
+        preferred_entry_yaw_deg=0.0,
+    )
+
+    assert route_junction_sequence(route) == [396, 53, 1126, 1292]
+    assert route[-1].transform.location.x - route[0].transform.location.x >= 30.0
+    assert compress_route_segments(route)
+
+
+def test_lane_traffic_accepts_ordered_junction_route_specs_and_zone_c_cohort():
+    regional = {
+        "lane_traffic": {
+            "junction_ids": [838, 1722, 2086],
+            "vehicles": {
+                "regional_ego": {
+                    "group": "ego",
+                    "speed_mps": 5.0,
+                    "route_junctions": [838, 1722],
+                    "start_distance_before_first_junction_m": 20.0,
+                    "minimum_route_length_m": 340.0,
+                    "preferred_entry_yaw_deg": -90.0,
+                },
+                "regional_target_c_01": {
+                    "group": "side",
+                    "speed_mps": 5.0,
+                    "junction_id": 2086,
+                    "cohort": "C",
+                    "route_junctions": [2086],
+                    "start_distance_before_first_junction_m": 155.0,
+                    "minimum_route_length_m": 340.0,
+                    "approach_index": 1,
+                },
+            },
+        },
+        "native_signal_cycle_s": {"green": 8.0, "yellow": 2.0, "red": 1.0},
+        "agent_sensors": {"regional_ego": "ego_lidar"},
+        "density_validation": {},
+    }
+
+    validate_lane_traffic(regional)
+
+
+def test_all_five_fixed_grid_scene_descriptors_resolve_and_match_the_patrol_plan():
+    expected_counts = {
+        "0028": {"A": 6, "B": 6, "C": 6},
+        "0029": {"A": 8, "B": 5, "C": 5},
+        "0030": {"A": 5, "B": 8, "C": 5},
+        "0031": {"A": 5, "B": 5, "C": 8},
+        "0032": {"A": 8, "B": 8, "C": 8},
+    }
+    expected_routes = {
+        "regional_ego": [396, 53, 1126, 1292],
+        "regional_car2": [396, 838, 562, 1722],
+        "regional_car3": [1292, 1574, 2086],
+    }
+
+    for scene_number, counts in expected_counts.items():
+        scene = resolve_scene(f"Town05/scene_{scene_number}", project=PROJECT)
+        cfg = scene.config
+        regional = cfg["regional"]
+        traffic = regional["lane_traffic"]["vehicles"]
+
+        assert cfg["collection"]["mode"] == "fixed_grid"
+        assert scene.frame_count == 600
+        assert scene.decision_ticks == 10
+        assert cfg["fixed_grid"]["center_world_xyz"] == [-78.0, 0.0, 0.0]
+        assert cfg["fixed_grid"]["size_xy_m"] == [300.0, 300.0]
+        assert len(cfg["fixed_grid"]["rsus"]) == 3
+        assert len(regional["agent_sensors"]) == 3
+        assert len(cfg["scoring"]["base_sensors"]) == 6
+        assert cfg["scoring"]["ignore_roles"] == [
+            "regional_ego", "regional_car2", "regional_car3"
+        ]
+
+        for role, route in expected_routes.items():
+            assert traffic[role]["route_junctions"] == route
+
+        observed_counts = {
+            cohort: sum(
+                1 for spec in traffic.values()
+                if spec.get("cohort") == cohort
+            )
+            for cohort in ("A", "B", "C")
+        }
+        assert observed_counts == counts
+        assert regional["density_validation"]["minimum_targets_per_frame"] == 12
+        assert regional["density_validation"]["maximum_targets_per_frame"] == 25

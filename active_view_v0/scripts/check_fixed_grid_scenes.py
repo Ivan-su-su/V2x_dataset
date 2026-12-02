@@ -1,0 +1,192 @@
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from active_view_v0.dataset_scene import PROJECT, resolve_scene
+from active_view_v0.fixed_grid_layout import build_fixed_grid_layout
+from active_view_v0.geometry import points_in_regional_roi
+from active_view_v0.lane_traffic import (
+    compress_route_segments,
+    resolve_vehicle_route,
+    route_junction_sequence,
+)
+
+
+def _distance(first: list[float], second: list[float]) -> float:
+    return float(np.linalg.norm(np.asarray(first, dtype=np.float64) - np.asarray(second, dtype=np.float64)))
+
+
+def _contains_in_order(actual: list[int], expected: list[int]) -> bool:
+    position = 0
+    for value in actual:
+        if position < len(expected) and value == expected[position]:
+            position += 1
+    return position == len(expected)
+
+
+def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
+    scene = resolve_scene(scene_id, project=PROJECT)
+    cfg = scene.config
+    if cfg["collection"]["mode"] != "fixed_grid":
+        raise ValueError(f"{scene_id}: collection.mode is not fixed_grid")
+    if scene.frame_count != 600 or abs(float(scene.dt) - 0.1) > 1e-6:
+        raise ValueError(f"{scene_id}: expected 600 frames at 10 Hz")
+
+    layout = build_fixed_grid_layout(cfg)
+    roi = layout["evaluation_roi"]
+    vehicles = cfg["regional"]["lane_traffic"]["vehicles"]
+    route_records = {}
+    spawn_points = []
+
+    for role, spec in vehicles.items():
+        route = resolve_vehicle_route(carla_map, spec)
+        if len(route) < 2:
+            raise ValueError(f"{scene_id}/{role}: route contains fewer than two waypoints")
+        positions = [
+            [
+                float(point.transform.location.x),
+                float(point.transform.location.y),
+                float(point.transform.location.z),
+            ]
+            for point in route
+        ]
+        route_length = sum(
+            _distance(first, second)
+            for first, second in zip(positions, positions[1:])
+        )
+        actual_junctions = route_junction_sequence(route)
+        expected_junctions = [int(value) for value in spec.get("route_junctions", [])]
+        if expected_junctions and not _contains_in_order(actual_junctions, expected_junctions):
+            raise ValueError(
+                f"{scene_id}/{role}: route did not traverse {expected_junctions}; "
+                f"observed {actual_junctions}"
+            )
+        start_xyz = positions[0]
+        spawn_points.append((role, start_xyz))
+        route_records[role] = {
+            "group": spec["group"],
+            "start_world_xyz": start_xyz,
+            "route_length_m": round(route_length, 2),
+            "junction_sequence": actual_junctions,
+            "required_junction_sequence": expected_junctions,
+            "lane_segments": compress_route_segments(route),
+            "route_points_in_roi_fraction": round(
+                float(np.mean(points_in_regional_roi(np.asarray(positions), roi))),
+                4,
+            ),
+        }
+
+    spawn_gaps = []
+    for index, (first_role, first_xyz) in enumerate(spawn_points):
+        for second_role, second_xyz in spawn_points[index + 1:]:
+            spawn_gaps.append({
+                "first": first_role,
+                "second": second_role,
+                "distance_m": round(_distance(first_xyz, second_xyz), 3),
+            })
+    minimum_gap = min((item["distance_m"] for item in spawn_gaps), default=None)
+
+    rsu_inside = all(bool(item["inside_evaluation_roi"]) for item in layout["rsus"])
+    if not rsu_inside or not layout["uav_inside_evaluation_roi"]:
+        raise ValueError(f"{scene_id}: one or more static sensors are outside the evaluation ROI")
+
+    expected_sensors = len(cfg["scoring"]["base_sensors"]) + 1
+    if expected_sensors != 7:
+        raise ValueError(f"{scene_id}: expected 6 ground sensors plus one UAV LiDAR")
+
+    return {
+        "scene_id": scene_id,
+        "map": str(carla_map.name),
+        "frame_count": scene.frame_count,
+        "frame_interval_s": float(scene.dt),
+        "decision_ticks": int(scene.decision_ticks),
+        "roi": {
+            "center_world_xyz": layout["center_world_xyz"],
+            "size_xy_m": layout["size_xy_m"],
+            "world_aabb_xy": layout["world_aabb_xy"],
+        },
+        "rsus": layout["rsus"],
+        "uav_initial_world_xyz": layout["uav_initial_world_xyz"],
+        "sensor_count": expected_sensors,
+        "target_vehicle_count": sum(
+            1 for spec in vehicles.values() if spec["group"] == "side"
+        ),
+        "minimum_spawn_gap_m": minimum_gap,
+        "spawn_gap_check_passed": minimum_gap is None or minimum_gap >= 9.0,
+        "spawn_gaps": spawn_gaps,
+        "routes": route_records,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(
+        description="Preflight the five Town05 fixed-grid scenes against a live CARLA map"
+    )
+    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=2000)
+    parser.add_argument("--timeout", type=float, default=15.0)
+    parser.add_argument(
+        "--scenes",
+        nargs="+",
+        default=[f"Town05/scene_{index:04d}" for index in range(28, 33)],
+    )
+    parser.add_argument("--output", type=Path, default=None)
+    args = parser.parse_args()
+
+    import carla
+
+    client = carla.Client(args.host, args.port)
+    client.set_timeout(float(args.timeout))
+    world = client.get_world()
+    carla_map = world.get_map()
+    if "Town05" not in str(carla_map.name):
+        raise RuntimeError(
+            f"CARLA must have Town05 loaded before preflight; current map is {carla_map.name}"
+        )
+
+    try:
+        opendrive_sha256 = hashlib.sha256(
+            carla_map.to_opendrive().encode("utf-8")
+        ).hexdigest()
+    except Exception:
+        opendrive_sha256 = None
+
+    results = []
+    errors = []
+    for scene_id in args.scenes:
+        try:
+            results.append(inspect_scene(scene_id, carla_map))
+        except Exception as error:
+            errors.append({
+                "scene_id": scene_id,
+                "error": f"{type(error).__name__}: {error}",
+            })
+
+    summary = {
+        "ok": not errors and all(item["spawn_gap_check_passed"] for item in results),
+        "map": str(carla_map.name),
+        "server_version": client.get_server_version(),
+        "opendrive_sha256": opendrive_sha256,
+        "checked_scenes": len(results),
+        "failed_scenes": len(errors),
+        "scenes": results,
+        "errors": errors,
+    }
+    rendered = json.dumps(summary, indent=2)
+    print(rendered, flush=True)
+    if args.output is not None:
+        output = args.output if args.output.is_absolute() else PROJECT / args.output
+        output.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(rendered + "\n", encoding="utf-8")
+    if not summary["ok"]:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

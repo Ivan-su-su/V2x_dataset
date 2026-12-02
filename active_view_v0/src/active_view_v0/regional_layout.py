@@ -11,7 +11,7 @@ def resolve_regional_corridor(carla_map: Any, regional: dict[str, Any]) -> Any:
     """Resolve the legacy straight corridor or anchors for an explicit lane scene."""
     from .corridors import ConnectedJunctions, select_connected_junctions
     from .junctions import rank_junctions
-    from .lane_traffic import resolve_lanes
+    from .lane_traffic import resolve_vehicle_route
 
     first_id, second_id = regional.get("junction_1_id"), regional.get("junction_2_id")
     plan = regional.get("lane_traffic") or {}
@@ -24,7 +24,7 @@ def resolve_regional_corridor(carla_map: Any, regional: dict[str, Any]) -> Any:
     missing = set(plan["junction_ids"]) - infos.keys()
     if missing:
         raise ValueError(f"explicit lane scene: map lacks junction IDs {sorted(missing)}")
-    route = resolve_lanes(carla_map, plan["vehicles"]["regional_ego"]["lanes"])
+    route = resolve_vehicle_route(carla_map, plan["vehicles"]["regional_ego"])
     first, second = infos[first_id], infos[second_id]
     # These references label the BEV. The directed traffic plan defines connectivity.
     distance = float(np.linalg.norm(np.asarray(first.center[:2]) - second.center[:2]))

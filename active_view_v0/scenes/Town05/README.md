@@ -109,3 +109,52 @@ bash scripts/collect_town05_60s.sh 001 023 004 024 007 025 014 026 015 027
 同时报 R50、相对 `best_fixed` 的差值，以及 A/B 两段实际补回的目标 ID。先验证
 地面代理是否确实漏检 B；目标超出 UAV 起点射程，并不意味着地面代理也看不到。
 Where2comm 仍使用共享配置的 `detector_lidar_range: [-140.8, -40.0, -3.0, 140.8, 40.0, 1.0]`。
+
+## 固定世界坐标区域巡逻场景（0028–0032）
+
+新增五条 fixed_grid 场景，使用同一 300 × 300 m 世界坐标评价区域，3 CAV、3 RSU、1 UAV，60 秒 / 10 Hz / 600 帧。它们与前面 Ego-centric 场景独立，不改变 0001–0027 的配置。
+
+| Scene | A / J838 | B / J1722 | C / J2086 | 目标车辆数 | 交通变体 |
+|---|---:|---:|---:|---:|---|
+| 0028 | 6 | 6 | 6 | 18 | 均衡三区域 |
+| 0029 | 8 | 5 | 5 | 18 | A 区密集 |
+| 0030 | 5 | 8 | 5 | 18 | B 区密集 |
+| 0031 | 5 | 5 | 8 | 18 | C 区密集 |
+| 0032 | 8 | 8 | 8 | 24 | 三区域高密度重叠 |
+
+三个目标区的计划到达时间窗分别为 A 6–15 s、B 22–39 s、C 31–55 s。CAV 路线为：
+
+- Ego：J396 → J53 → J1126 → J1292（复用 scene_0001 已有路线子序列）
+- CAV-1：J396 → J838 → J562 → J1722
+- CAV-2：J1292 → J1574 → J2086
+
+配置通过 route_junctions 声明有序路口约束。采集前必须连接 CARLA 0.9.16 Town05，由 resolve_junction_route() 在实际地图上解析连续 Driving waypoints；实际 road/lane/s 段保存在 metadata.json 的 scenario.routes.*.lane_segments 中。不能把 junction chain 本身当作已经通过 OpenDRIVE 检查。
+
+### 预检与采集
+
+在 active_view_v0 仓库根目录、CARLA Town05 已加载时：
+
+```bash
+python scripts/check_fixed_grid_scenes.py \
+  --host 127.0.0.1 \
+  --port 2000 \
+  --output reports/fixed_grid_preflight.json
+
+# 五条场景各做 10 秒冒烟采集（每条 100 帧）
+for n in 0028 0029 0030 0031 0032; do
+  python -m active_view_v0.regional_collector \
+    --scene "Town05/scene_${n}" \
+    --run-name smoke_10s \
+    --duration-s 10 \
+    --overwrite
+done
+
+# 五条场景完整采集（每条 600 帧）
+for n in 0028 0029 0030 0031 0032; do
+  python -m active_view_v0.regional_collector \
+    --scene "Town05/scene_${n}" \
+    --run-name collect_001
+done
+```
+
+预检应检查有向路线顺序、最小 9 m 起点间距、传感器位置和 600 帧时钟。10 秒冒烟采集只检查生成/传感器/写盘，不用于判断 B/C 目标窗或完整 GT 密度。正式 60 秒采集后检查每条 collection_status.json、dataset_health.json 和 600 个 frame 记录。
