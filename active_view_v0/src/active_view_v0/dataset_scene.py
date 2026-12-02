@@ -133,8 +133,12 @@ def load_frozen_scene(path: str | Path) -> DatasetScene:
     source = Path(path).expanduser().resolve()
     contents = source.read_bytes()
     cfg = yaml.safe_load(contents)
-    if not isinstance(cfg, dict) or "dataset" not in cfg or "output" in cfg:
+    if not isinstance(cfg, dict) or "dataset" not in cfg:
         raise ValueError("pass an effective_config.yaml from activeview run, or use --scene")
+    # collect_regional() writes the run's output location into effective_config.yaml.
+    # It is run metadata, not part of the frozen scene definition.
+    cfg.pop("output", None)
+    cfg.pop("_config_path", None)
     return _resolved(cfg, {source.name: hashlib.sha256(contents).hexdigest()})
 
 
