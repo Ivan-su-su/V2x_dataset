@@ -159,8 +159,16 @@ def _waypoint_key(waypoint):
 
 
 def _is_driving_waypoint(waypoint):
-    lane_type = str(getattr(waypoint, "lane_type", "Driving")).lower()
-    return "driving" in lane_type
+    lane_type = getattr(waypoint, "lane_type", None)
+    if lane_type is None:
+        return True
+    name = getattr(lane_type, "name", None)
+    if name is not None:
+        return "driving" in str(name).lower()
+    try:
+        return bool(int(lane_type) & 1)
+    except (TypeError, ValueError):
+        return "driving" in str(lane_type).lower()
 
 
 def _yaw_error_degrees(first, second):
