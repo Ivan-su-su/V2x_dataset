@@ -110,6 +110,8 @@ bash scripts/collect_town05_60s.sh 001 023 004 024 007 025 014 026 015 027
 地面代理是否确实漏检 B；目标超出 UAV 起点射程，并不意味着地面代理也看不到。
 Where2comm 仍使用共享配置的 `detector_lidar_range: [-140.8, -40.0, -3.0, 140.8, 40.0, 1.0]`。
 
+五个 scene.yaml 共用 configs/town05_fixed_grid_base.yaml；每个场景文件只覆盖 A/B/C 目标车辆路线与 CARLA seed，公共 ROI、CAV、RSU、传感器和评价配置集中维护。
+
 ## 固定世界坐标区域巡逻场景（0028–0032）
 
 新增五条 fixed_grid 场景，使用同一 300 × 300 m 世界坐标评价区域，3 CAV、3 RSU、1 UAV，60 秒 / 10 Hz / 600 帧。它们与前面 Ego-centric 场景独立，不改变 0001–0027 的配置。

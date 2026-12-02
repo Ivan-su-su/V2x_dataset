@@ -31,6 +31,8 @@ Fixed-grid 复用 `RegionalIntersectionScenario`、`SensorRig`、同步 CARLA ti
 | `rsu2_lidar` | `[-201.019, -78.410, 7.055]` |
 | `rsu3_lidar` | `[41.795, -12.680, 7.0]` |
 
+五个 scene.yaml 共用 configs/town05_fixed_grid_base.yaml；每个场景文件只覆盖 A/B/C 目标车辆路线与 CARLA seed，公共 ROI、CAV、RSU、传感器和评价配置集中维护。
+
 ## 五个场景
 
 所有场景共用固定 ROI、三条 CAV 路线和三处 RSU；通过改变 A/B/C 区目标车数量，构造均衡、单区域密集和三区域重叠五种交通分布。
