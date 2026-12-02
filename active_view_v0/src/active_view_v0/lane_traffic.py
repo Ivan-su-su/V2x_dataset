@@ -52,7 +52,7 @@ def validate_lane_traffic(regional: dict) -> None:
             raise ValueError(f"{role}: side traffic requires a declared junction")
         cohort = spec.get("cohort")
         if cohort is not None and (spec["group"] in {"ego", "car2"} or cohort not in ("A", "B", "C")):
-            raise ValueError(f"{role}: cohort must be A or B on a target vehicle")
+            raise ValueError(f"{role}: cohort must be A, B or C on a target vehicle")
         blueprints = spec.get("blueprints")
         if blueprints is not None and (
             not isinstance(blueprints, list) or not blueprints
