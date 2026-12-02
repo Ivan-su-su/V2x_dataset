@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -843,22 +844,31 @@ def main() -> None:
     source.add_argument("--scene", help="registered scene ID, e.g. Town05/scene_0028")
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--duration-s", type=float, default=None)
-    parser.add_argument("--run-name", default=None)
+    parser.add_argument(
+        "--run-name", "--batch", dest="run_name", default=None,
+        help="run name for --config; batch ID for --scene (shared by all scenes in a batch)",
+    )
+    parser.add_argument(
+        "--data-root", type=Path, default=None,
+        help="dataset root (default: ACTIVEVIEW_DATA_ROOT or <repo-parent>/datasets/active_view_v1)",
+    )
     _add_port_arguments(parser)
     args = parser.parse_args()
     port_overrides = _resolve_port_overrides(args)
     if args.scene is not None:
-        from .dataset_scene import data_root, resolve_scene
+        from .dataset_scene import fixed_grid_output, resolve_scene
         from .fixed_grid_collector import collect_fixed_grid
 
         scene = resolve_scene(args.scene)
         if scene.config.get("collection", {}).get("mode") != "fixed_grid":
             parser.error("--scene must resolve to a collection.mode: fixed_grid scene")
+        batch_id = args.run_name or datetime.now().strftime("%Y%m%d_%H%M%S")
+        try:
+            output = fixed_grid_output(scene.scene_id, batch_id, args.data_root)
+        except ValueError as error:
+            parser.error(str(error))
         cfg = scene.config
-        cfg["output"] = {
-            "root": str(data_root() / scene.scene_id / "fixed_grid"),
-            "run_name": args.run_name or "collect_001",
-        }
+        cfg["output"] = output
         collect_fixed_grid(
             cfg,
             overwrite=args.overwrite,
@@ -866,6 +876,9 @@ def main() -> None:
             **port_overrides,
         )
         return
+
+    if args.data_root is not None:
+        parser.error("--data-root requires --scene")
 
     cfg = load_config(args.config)
     collection_mode = str(cfg.get("collection", {}).get("mode", "ego_centric"))

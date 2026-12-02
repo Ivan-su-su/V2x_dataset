@@ -31,11 +31,24 @@ def digest(data: Any) -> str:
 def data_root(value: Path | str | None = None) -> Path:
     selected = value if value is not None else os.environ.get("ACTIVEVIEW_DATA_ROOT")
     if selected is None:
-        return PROJECT.parent / "datasets"
+        return (PROJECT.parent.parent / "datasets" / "active_view_v1").resolve()
     path = Path(selected).expanduser()
     if not path.is_absolute():
         raise ValueError("data root must be an absolute path")
     return path.resolve()
+
+
+def fixed_grid_output(scene_id: str, batch_id: str, root: Path | str | None = None) -> dict[str, str]:
+    """Resolve a registered fixed-grid scene into the shared grid_60s batch layout."""
+    if not SCENE_ID.fullmatch(scene_id):
+        raise ValueError("scene ID must look like Town05/scene_0028")
+    if not RUN_ID.fullmatch(batch_id):
+        raise ValueError("batch ID must be a lowercase run ID (e.g. 20261202_220000)")
+    town, scene_name = scene_id.split("/")
+    return {
+        "root": str(data_root(root) / town / "grid_60s" / batch_id),
+        "run_name": scene_name,
+    }
 
 
 def run_directory(root: Path, scene_id: str, mode: str, run_id: str) -> Path:

@@ -3,7 +3,9 @@ import pytest
 import yaml
 
 from active_view_v0.config import load_config, validate_config
-from active_view_v0.dataset_scene import PROJECT, _overlay, resolve_scene
+from active_view_v0.dataset_scene import (
+    PROJECT, _overlay, data_root, fixed_grid_output, resolve_scene,
+)
 from active_view_v0.fixed_grid_collector import summarize_fixed_grid_health
 from active_view_v0.fixed_grid_layout import build_fixed_grid_layout
 from active_view_v0.lane_traffic import (
@@ -12,6 +14,7 @@ from active_view_v0.lane_traffic import (
     route_junction_sequence,
     validate_lane_traffic,
 )
+from active_view_v0.regional_scenario import _spawn_route_candidates
 
 
 def _fixed_grid_config():
@@ -451,3 +454,60 @@ def test_scene_overlay_merges_target_roles_without_replacing_shared_cav_routes()
     }
     assert vehicles["regional_ego"]["route_junctions"] == [396, 53]
     assert vehicles["regional_target_a_01"]["junction_id"] == 838
+
+
+
+def test_fixed_grid_output_uses_the_shared_grid_60s_batch_layout(tmp_path, monkeypatch):
+    monkeypatch.delenv("ACTIVEVIEW_DATA_ROOT", raising=False)
+    output = fixed_grid_output("Town05/scene_0028", "collect_001", tmp_path)
+    assert output == {
+        "root": str(tmp_path / "Town05" / "grid_60s" / "collect_001"),
+        "run_name": "scene_0028",
+    }
+    assert data_root() == (PROJECT.parent.parent / "datasets" / "active_view_v1").resolve()
+
+
+def test_fixed_grid_output_rejects_unsafe_batch_ids(tmp_path):
+    with pytest.raises(ValueError, match="batch ID"):
+        fixed_grid_output("Town05/scene_0028", "../escape", tmp_path)
+
+
+def test_lane_traffic_validates_deterministic_spawn_backoff_offsets():
+    regional = resolve_scene("Town05/scene_0028", project=PROJECT).config["regional"]
+    regional["lane_traffic"]["spawn_backoff_offsets_m"] = [0.0, 2.0, 4.0, 6.0]
+    validate_lane_traffic(regional)
+    regional["lane_traffic"]["spawn_backoff_offsets_m"] = [0.0, 4.0, 2.0]
+    with pytest.raises(ValueError, match="strictly increasing"):
+        validate_lane_traffic(regional)
+
+
+class _SpawnLocation:
+    def __init__(self, x):
+        self.x, self.y, self.z = float(x), 0.0, 0.0
+
+    def distance(self, other):
+        return abs(self.x - other.x)
+
+
+class _SpawnWaypoint:
+    def __init__(self, x, road_id=10, lane_id=-1, yaw=0.0, is_junction=False):
+        self.road_id = road_id
+        self.lane_id = lane_id
+        self.is_junction = is_junction
+        self.transform = type("Transform", (), {
+            "location": _SpawnLocation(x),
+            "rotation": type("Rotation", (), {"yaw": yaw})(),
+        })()
+
+    def previous(self, distance):
+        return [_SpawnWaypoint(self.transform.location.x - distance, self.road_id, self.lane_id)]
+
+
+def test_spawn_route_candidates_back_off_upstream_on_the_same_lane():
+    first = _SpawnWaypoint(100.0)
+    second = _SpawnWaypoint(110.0)
+    candidates = _spawn_route_candidates([first, second], [0.0, 2.0, 4.0, 6.0])
+    assert [offset for offset, _ in candidates] == [0.0, 2.0, 4.0, 6.0]
+    assert [route[0].transform.location.x for _, route in candidates] == [
+        100.0, 98.0, 96.0, 94.0
+    ]

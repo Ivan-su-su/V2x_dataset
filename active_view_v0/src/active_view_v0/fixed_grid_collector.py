@@ -18,6 +18,7 @@ from .config import (
 )
 from .fixed_grid_layout import build_fixed_grid_layout
 from .geometry import transform_record
+from .ground_replay import GroundTrajectory
 from .regional_collector import _collect_gt, _collect_ground_actors, _collection_schedule
 from .regional_layout import resolve_regional_corridor
 from .regional_scenario import RegionalIntersectionScenario
@@ -265,8 +266,20 @@ def collect_fixed_grid(
             cfg["regional"].get("density_validation", {}),
         )
         _write_json(run_dir / "dataset_health.json", health)
+        trajectory = GroundTrajectory.load(
+            run_dir,
+            expected_dt=float(carla_cfg["fixed_delta_seconds"]),
+            expected_map=str(carla_cfg["map"]),
+            expected_frames=expected_frames,
+            required_roles=regional["agent_sensors"].keys(),
+        )
+        _write_json(
+            run_dir / "ground_replay_validation.json",
+            {"passed": True, **trajectory.summary},
+        )
         status.update({
             "status": "complete",
+            "ground_replay_validated": True,
             "keyframe_count": len(evaluation_frames),
             "duration_s": float(regional["duration_s"]),
             "decision_interval_s": decision_interval_s,
@@ -274,7 +287,7 @@ def collect_fixed_grid(
             "minimum_target_count": health["minimum_target_count"],
             "mean_target_count": health["mean_target_count"],
             "median_target_count": health["median_target_count"],
-            "target_band_fraction": health["target_band_fraction"],
+            "target_band_fraction": health["observed_target_band_fraction"],
             "dataset_health_passed": health["passed"],
         })
         _write_json(run_dir / "collection_status.json", status)

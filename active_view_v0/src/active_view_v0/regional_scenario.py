@@ -19,6 +19,55 @@ class VehicleRoute:
     path: list[Any]
     color: str
     waypoints: list[Any] | None = None
+    spawn_backoff_m: float = 0.0
+
+
+def _spawn_route_candidates(route: list[Any], offsets_m: list[float]) -> list[tuple[float, list[Any]]]:
+    """Return deterministic, same-lane upstream alternatives for a blocked spawn point."""
+    if not route:
+        raise ValueError("cannot create spawn candidates from an empty route")
+    candidates: list[tuple[float, list[Any]]] = [(0.0, route)]
+    first = route[0]
+    first_yaw = float(first.transform.rotation.yaw)
+    first_lane = getattr(first, "lane_id", None)
+    seen = {
+        (
+            round(float(first.transform.location.x), 2),
+            round(float(first.transform.location.y), 2),
+            round(float(first.transform.location.z), 2),
+        )
+    }
+
+    for offset in offsets_m:
+        offset = float(offset)
+        if offset <= 0.0:
+            continue
+        try:
+            previous = first.previous(offset)
+        except (AttributeError, RuntimeError):
+            continue
+        ranked = []
+        for waypoint in previous:
+            if waypoint is None or bool(getattr(waypoint, "is_junction", False)):
+                continue
+            if first_lane is not None and getattr(waypoint, "lane_id", first_lane) != first_lane:
+                continue
+            location = waypoint.transform.location
+            gap = float(location.distance(first.transform.location))
+            if gap < 0.5 or abs(gap - offset) > 3.0:
+                continue
+            yaw = float(waypoint.transform.rotation.yaw)
+            yaw_error = abs((yaw - first_yaw + 180.0) % 360.0 - 180.0)
+            if yaw_error > 15.0:
+                continue
+            key = (round(float(location.x), 2), round(float(location.y), 2), round(float(location.z), 2))
+            if key in seen:
+                continue
+            ranked.append((abs(gap - offset), yaw_error, key, waypoint))
+        for _, _, key, waypoint in sorted(ranked, key=lambda item: item[:3]):
+            seen.add(key)
+            candidates.append((offset, [waypoint, *route]))
+    return candidates
 
 
 class RegionalIntersectionScenario:
@@ -243,10 +292,21 @@ class RegionalIntersectionScenario:
                     raise ValueError(f"{role} does not leave its designated junction")
                 p = route[last_in_first_crossing + 1].transform.location
                 self._lane_crossings[role] = [float(p.x), float(p.y), float(p.z)]
-            self._spawn_cav(role, route, speed_difference=0.0, require_path=True,
-                            desired_speed_mps=spec["speed_mps"],
-                            blueprint_patterns=spec.get("blueprints"),
-                            tm_path=traffic_manager_path(route))
+            backoff_offsets = (
+                plan.get("spawn_backoff_offsets_m", [0.0])
+                if "layout" in plan and spec["group"] == "side"
+                else [0.0]
+            )
+            self._spawn_cav(
+                role,
+                route,
+                speed_difference=0.0,
+                require_path=True,
+                desired_speed_mps=spec["speed_mps"],
+                blueprint_patterns=spec.get("blueprints"),
+                tm_path=traffic_manager_path(route),
+                spawn_backoff_offsets_m=backoff_offsets,
+            )
 
     @property
     def ego(self) -> Any:
@@ -261,6 +321,7 @@ class RegionalIntersectionScenario:
                 role: {
                     "actor_id": int(item.actor.id),
                     "color": item.color,
+                    "spawn_backoff_m": float(item.spawn_backoff_m),
                     "xyz": [[float(p.x), float(p.y), float(p.z)] for p in item.path],
                     "junction_sequence": route_junction_sequence(item.waypoints or []),
                     "lane_segments": compress_route_segments(item.waypoints or []),
@@ -382,6 +443,7 @@ class RegionalIntersectionScenario:
         require_path: bool = False,
         desired_speed_mps: float | None = None,
         tm_path: list[Any] | None = None,
+        spawn_backoff_offsets_m: list[float] | None = None,
     ) -> None:
         import carla
 
@@ -404,22 +466,53 @@ class RegionalIntersectionScenario:
             blueprint_patterns or patterns.get(role, self.ORDINARY_VEHICLE_PATTERNS)
         )
         self._set_role(blueprint, role)
-        start = route[0].transform
-        transform = carla.Transform(
-            carla.Location(
-                x=float(start.location.x),
-                y=float(start.location.y),
-                z=float(start.location.z + 0.25),
-            ),
-            start.rotation,
+        route_candidates = _spawn_route_candidates(
+            route, spawn_backoff_offsets_m or [0.0]
         )
-        actor = self.world.try_spawn_actor(blueprint, transform)
+        attempted_positions = []
+        actor = None
+        spawn_backoff_m = 0.0
+        for backoff_m, candidate_route in route_candidates:
+            start = candidate_route[0].transform
+            transform = carla.Transform(
+                carla.Location(
+                    x=float(start.location.x),
+                    y=float(start.location.y),
+                    z=float(start.location.z + 0.25),
+                ),
+                start.rotation,
+            )
+            attempted_positions.append(
+                (round(backoff_m, 2), round(float(start.location.x), 2), round(float(start.location.y), 2))
+            )
+            actor = self.world.try_spawn_actor(blueprint, transform)
+            if actor is not None:
+                route = candidate_route
+                spawn_backoff_m = float(backoff_m)
+                break
+
         if actor is None:
-            message = f"failed to spawn {role}; its start point is occupied"
+            location = route[0].transform.location
+            nearby = []
+            for other in self.world.get_actors().filter("vehicle.*"):
+                distance = float(other.get_location().distance(location))
+                if distance <= 10.0:
+                    nearby.append({
+                        "actor_id": int(other.id),
+                        "role_name": str(other.attributes.get("role_name", "")),
+                        "type_id": str(other.type_id),
+                        "distance_m": round(distance, 2),
+                    })
+            message = (
+                f"failed to spawn {role}; all deterministic start positions were occupied; "
+                f"attempted_backoff_xyz={attempted_positions}; nearby_vehicles={nearby[:8]}"
+            )
             if required:
-                raise RuntimeError(message + "; choose another corridor_rank or reduce background traffic")
+                raise RuntimeError(message)
             print(f"WARNING: {message}; continuing without this support vehicle")
             return
+        if spawn_backoff_m > 0.0:
+            print(f"Adjusted {role} spawn {spawn_backoff_m:.1f} m upstream to avoid an occupied point.")
         self.actors.append(actor)
         path = route_locations(route, spacing_m=2.0)
         actor.set_autopilot(True, int(self.cfg["carla"]["traffic_manager_port"]))
@@ -456,6 +549,7 @@ class RegionalIntersectionScenario:
             path=path,
             color=self.COLORS.get(role, "#64748b"),
             waypoints=route,
+            spawn_backoff_m=spawn_backoff_m,
         )
 
     def _configure_fixed_signal_plan(
