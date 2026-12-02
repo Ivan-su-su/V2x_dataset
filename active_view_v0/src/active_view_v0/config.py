@@ -374,6 +374,32 @@ def validate_config(cfg: dict[str, Any]) -> None:
         raise ValueError("all scoring.quality_tau_points values must be positive")
 
 
+def apply_carla_ports(
+    cfg: dict[str, Any],
+    carla_port: int | None = None,
+    traffic_manager_port: int | None = None,
+) -> dict[str, Any]:
+    """Override the CARLA RPC and Traffic Manager ports on an already merged config.
+
+    ``None`` keeps the YAML value. The override is written into ``cfg["carla"]`` so
+    that every later reader (client, traffic manager, scenario) and the dumped
+    effective_config.yaml agree on the ports actually used.
+    """
+    if carla_port is not None:
+        cfg["carla"]["port"] = int(carla_port)
+    if traffic_manager_port is not None:
+        cfg["carla"]["traffic_manager_port"] = int(traffic_manager_port)
+    return cfg
+
+
+def describe_carla_target(cfg: dict[str, Any]) -> str:
+    carla_cfg = cfg["carla"]
+    return (
+        f"CARLA host={carla_cfg['host']} rpc_port={carla_cfg['port']} "
+        f"tm_port={carla_cfg['traffic_manager_port']} map={carla_cfg['map']}"
+    )
+
+
 def dump_effective_config(cfg: dict[str, Any], path: str | Path) -> None:
     clean = {key: value for key, value in cfg.items() if not key.startswith("_")}
     with Path(path).open("w", encoding="utf-8") as handle:

@@ -10,7 +10,7 @@ import numpy as np
 
 from .bev_render import annotate_rgb_snapshot
 from .collector import _class_name, _save_measurements, _write_json
-from .config import dump_effective_config, load_config
+from .config import apply_carla_ports, describe_carla_target, dump_effective_config, load_config
 from .weather import weather_parameters
 from .geometry import carla_matrix, points_in_regional_roi, transform_points, transform_record
 from .regional_layout import build_regional_layout, resolve_regional_corridor
@@ -25,6 +25,8 @@ def collect_regional(
     overwrite: bool = False,
     duration_s: float | None = None,
     run_name: str | None = None,
+    carla_port: int | None = None,
+    traffic_manager_port: int | None = None,
 ) -> Path:
     """Collect a synchronized regional counterfactual-view pilot."""
     import carla
@@ -41,8 +43,11 @@ def collect_regional(
             cfg["regional"]["frame_count"] = int(round(float(duration_s) / interval))
     if run_name is not None:
         cfg["output"]["run_name"] = str(run_name)
+    # Ports are overridden only after the config YAML is fully merged.
+    apply_carla_ports(cfg, carla_port, traffic_manager_port)
     regional = cfg["regional"]
     carla_cfg = cfg["carla"]
+    print(f"Connecting to {describe_carla_target(cfg)}")
     client = carla.Client(str(carla_cfg["host"]), int(carla_cfg["port"]))
     client.set_timeout(float(carla_cfg["timeout_s"]))
     world = client.get_world()
@@ -801,6 +806,34 @@ def _collect_gt_in_ego_roi(
     )
 
 
+def _add_port_arguments(parser: argparse.ArgumentParser) -> None:
+    """Register the CARLA port overrides shared by both collector entry points."""
+    parser.add_argument(
+        "--carla-port",
+        "--carla_rpc_port",
+        dest="carla_port",
+        type=int,
+        default=None,
+        help="CARLA RPC port (default: carla.port from the config, 2000)",
+    )
+    parser.add_argument(
+        "--tm-port",
+        "--traffic-manager-port",
+        dest="traffic_manager_port",
+        type=int,
+        default=None,
+        help="Traffic Manager port (default: carla.traffic_manager_port, 8000)",
+    )
+
+
+def _resolve_port_overrides(args: argparse.Namespace) -> dict[str, int | None]:
+    """Return the explicit port overrides for the collector, if any."""
+    return {
+        "carla_port": getattr(args, "carla_port", None),
+        "traffic_manager_port": getattr(args, "traffic_manager_port", None),
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(
         description="Collect ActiveView data in Ego-centric or fixed-grid mode"
@@ -811,7 +844,9 @@ def main() -> None:
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--duration-s", type=float, default=None)
     parser.add_argument("--run-name", default=None)
+    _add_port_arguments(parser)
     args = parser.parse_args()
+    port_overrides = _resolve_port_overrides(args)
     if args.scene is not None:
         from .dataset_scene import data_root, resolve_scene
         from .fixed_grid_collector import collect_fixed_grid
@@ -828,6 +863,7 @@ def main() -> None:
             cfg,
             overwrite=args.overwrite,
             duration_s=args.duration_s,
+            **port_overrides,
         )
         return
 
@@ -841,6 +877,7 @@ def main() -> None:
             overwrite=args.overwrite,
             duration_s=args.duration_s,
             run_name=args.run_name,
+            **port_overrides,
         )
     else:
         collect_regional(
@@ -848,6 +885,7 @@ def main() -> None:
             overwrite=args.overwrite,
             duration_s=args.duration_s,
             run_name=args.run_name,
+            **port_overrides,
         )
 
 

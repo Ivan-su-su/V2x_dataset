@@ -9,7 +9,13 @@ from typing import Any
 import numpy as np
 
 from .collector import _save_measurements, _write_json
-from .config import dump_effective_config, load_config, validate_config
+from .config import (
+    apply_carla_ports,
+    describe_carla_target,
+    dump_effective_config,
+    load_config,
+    validate_config,
+)
 from .fixed_grid_layout import build_fixed_grid_layout
 from .geometry import transform_record
 from .regional_collector import _collect_gt, _collect_ground_actors, _collection_schedule
@@ -24,6 +30,8 @@ def collect_fixed_grid(
     overwrite: bool = False,
     duration_s: float | None = None,
     run_name: str | None = None,
+    carla_port: int | None = None,
+    traffic_manager_port: int | None = None,
 ) -> Path:
     """Collect a world-fixed ROI with live LiDAR and a complete ground trajectory."""
     import carla
@@ -41,6 +49,8 @@ def collect_fixed_grid(
         cfg["regional"]["frame_count"] = int(round(float(duration_s) / interval))
     if run_name is not None:
         cfg["output"]["run_name"] = str(run_name)
+    # Ports are overridden only after the scene YAML and its baseline are merged.
+    apply_carla_ports(cfg, carla_port, traffic_manager_port)
     validate_config(cfg)
 
     regional = cfg["regional"]
@@ -50,6 +60,7 @@ def collect_fixed_grid(
     if key_stride != 1 or loop_ticks != expected_frames:
         raise ValueError("fixed_grid collection requires one saved frame per simulation tick")
 
+    print(f"Connecting to {describe_carla_target(cfg)}")
     client = carla.Client(str(carla_cfg["host"]), int(carla_cfg["port"]))
     client.set_timeout(float(carla_cfg["timeout_s"]))
     world = client.get_world()
