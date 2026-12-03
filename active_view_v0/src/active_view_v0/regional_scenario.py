@@ -374,14 +374,14 @@ class RegionalIntersectionScenario:
                     raise ValueError(f"{role} does not leave its designated junction")
                 p = route[last_in_first_crossing + 1].transform.location
                 self._lane_crossings[role] = [float(p.x), float(p.y), float(p.z)]
-            fixed_target = (
+            fixed_grid_target = (
                 self.cfg.get("collection", {}).get("mode") == "fixed_grid"
                 and spec["group"] == "side"
             )
-            backoff_offsets = plan.get("spawn_backoff_offsets_m", [0.0]) if fixed_target else [0.0]
-            forward_limit = float(plan.get("spawn_forward_limit_m", 0.0)) if fixed_target else 0.0
-            minimum_remaining = float(spec.get("minimum_route_length_m", 0.0)) if fixed_target else 0.0
-            if fixed_target:
+            backoff_offsets = plan.get("spawn_backoff_offsets_m", [0.0]) if fixed_grid_target else [0.0]
+            forward_limit = float(plan.get("spawn_forward_limit_m", 0.0)) if fixed_grid_target else 0.0
+            minimum_remaining = float(spec.get("minimum_route_length_m", 0.0)) if fixed_grid_target else 0.0
+            if fixed_grid_target:
                 forward_limit, minimum_remaining = _fixed_grid_spawn_limits(
                     role,
                     spec,
@@ -400,8 +400,9 @@ class RegionalIntersectionScenario:
                 tm_path=traffic_manager_path(route),
                 spawn_backoff_offsets_m=backoff_offsets,
                 spawn_forward_limit_m=forward_limit,
-                spawn_required_junction=spec.get("junction_id") if fixed_target else None,
+                spawn_required_junction=spec.get("junction_id") if fixed_grid_target else None,
                 spawn_minimum_remaining_m=minimum_remaining,
+                fixed_grid_target=fixed_grid_target,
             )
 
     @property
@@ -545,6 +546,7 @@ class RegionalIntersectionScenario:
         spawn_forward_limit_m: float = 0.0,
         spawn_required_junction: int | None = None,
         spawn_minimum_remaining_m: float = 0.0,
+        fixed_grid_target: bool = False,
     ) -> None:
         import carla
 
@@ -573,17 +575,16 @@ class RegionalIntersectionScenario:
             required_junction=spawn_required_junction,
             minimum_remaining_m=spawn_minimum_remaining_m,
         )
-        fixed_target = spawn_forward_limit_m > 0.0
         # Query existing actors once. Include the actors created in this setup:
         # their handles are authoritative even before the first simulation tick.
         existing = {int(item.id): item for item in self.actors}
-        if fixed_target:
+        if fixed_grid_target:
             existing.update((int(item.id), item)
                             for item in self.world.get_actors().filter("vehicle.*"))
         # Separate following traffic on a lane. Adjacent legal lanes are
         # allowed to carry cars side-by-side; CARLA checks their actual hulls.
         occupied = []
-        if fixed_target:
+        if fixed_grid_target:
             carla_map = self.world.get_map()
             for item in existing.values():
                 location = item.get_location()
@@ -615,7 +616,7 @@ class RegionalIntersectionScenario:
             # The waypoint elevation is not a guarantee that a vehicle's
             # collision hull clears the road mesh. Use a small lift, then let
             # the normal warmup settle the vehicle under physics.
-            for lift in ((0.25, 0.6, 1.0) if fixed_target else (0.25,)):
+            for lift in ((0.25, 0.6, 1.0) if fixed_grid_target else (0.25,)):
                 transform = carla.Transform(
                     carla.Location(
                         x=float(start.location.x),

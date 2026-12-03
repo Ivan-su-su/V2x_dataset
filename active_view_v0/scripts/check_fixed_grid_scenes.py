@@ -62,7 +62,34 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
             for first, second in zip(positions, positions[1:])
         )
         actual_junctions = route_junction_sequence(route)
+        requested_start_distance = float(
+            spec.get("start_distance_before_first_junction_m", 20.0)
+        )
+        resolved_start_distance = None
         expected_junctions = [int(value) for value in spec.get("route_junctions", [])]
+        if expected_junctions:
+            first_junction_index = next(
+                (
+                    index for index, waypoint in enumerate(route)
+                    if bool(waypoint.is_junction)
+                    and int(waypoint.get_junction().id) == expected_junctions[0]
+                ),
+                None,
+            )
+            if first_junction_index is None:
+                raise ValueError(
+                    f"{scene_id}/{role}: first required junction {expected_junctions[0]} is absent"
+                )
+            resolved_start_distance = sum(
+                _distance(positions[index], positions[index + 1])
+                for index in range(first_junction_index)
+            )
+            required_start_distance = max(requested_start_distance, 2.0)
+            if abs(resolved_start_distance - required_start_distance) > 3.0:
+                raise ValueError(
+                    f"{scene_id}/{role}: requested {required_start_distance:.1f} m "
+                    f"before first junction, resolved {resolved_start_distance:.1f} m"
+                )
         if expected_junctions and not _contains_in_order(actual_junctions, expected_junctions):
             raise ValueError(
                 f"{scene_id}/{role}: route did not traverse {expected_junctions}; "
@@ -84,6 +111,12 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
             ),
             "is_occluder_vehicle": role.startswith("regional_occluder_"),
             "start_world_xyz": start_xyz,
+            "approach_index": spec.get("approach_index"),
+            "requested_start_distance_before_first_junction_m": round(requested_start_distance, 2),
+            "resolved_start_distance_before_first_junction_m": (
+                round(resolved_start_distance, 2)
+                if resolved_start_distance is not None else None
+            ),
             "route_length_m": round(route_length, 2),
             "junction_sequence": actual_junctions,
             "required_junction_sequence": expected_junctions,

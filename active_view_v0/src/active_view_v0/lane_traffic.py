@@ -144,7 +144,6 @@ def resolve_lanes(carla_map, segments):
     return route
 
 
-
 def resolve_vehicle_route(carla_map, spec):
     """Resolve frozen OpenDRIVE segments or a deterministic junction-chain route."""
     if "lanes" in spec:
@@ -192,6 +191,48 @@ def _yaw_error_degrees(first, second):
     return abs((float(first) - float(second) + 180.0) % 360.0 - 180.0)
 
 
+def _junction_approaches(carla_map, junction_id, step_m, preferred_entry_yaw_deg):
+    """Return stable, unique driving-lane entries into a junction.
+
+    Approach identity is determined at the junction boundary, before applying
+    a vehicle-specific upstream distance. This keeps approach_index independent
+    of each vehicle's requested start distance.
+    """
+    approaches = {}
+    for entry in carla_map.generate_waypoints(float(step_m)):
+        if _junction_id(entry) != junction_id:
+            continue
+
+        for upstream in entry.previous(float(step_m)):
+            if (
+                upstream is None
+                or _junction_id(upstream) is not None
+                or not _is_driving_waypoint(upstream)
+            ):
+                continue
+
+            lane_key = (int(upstream.road_id), int(upstream.lane_id))
+            yaw = float(upstream.transform.rotation.yaw)
+            heading_error = (
+                _yaw_error_degrees(yaw, preferred_entry_yaw_deg)
+                if preferred_entry_yaw_deg is not None else 0.0
+            )
+            position = entry.transform.location
+            score = (
+                heading_error,
+                round(float(position.x), 3),
+                round(float(position.y), 3),
+                lane_key[0],
+                lane_key[1],
+                round(float(entry.s), 3),
+            )
+            current = approaches.get(lane_key)
+            if current is None or score < current[0]:
+                approaches[lane_key] = (score, entry, upstream)
+
+    return sorted(approaches.values(), key=lambda item: item[0])
+
+
 def resolve_junction_route(
     carla_map,
     junction_path,
@@ -203,77 +244,100 @@ def resolve_junction_route(
     step_m=2.0,
     after_last_junction_m=20.0,
 ):
-    """Find a directed waypoint path through an ordered junction chain.
-
-    Resolution uses the live CARLA map. The exact road/lane/s segments can
-    then be audited from the returned waypoints and saved in collection metadata.
-    """
+    """Find a directed waypoint path through an ordered junction chain."""
     targets = tuple(int(value) for value in junction_path)
     if not targets or len(set(targets)) != len(targets):
         raise ValueError("junction route must contain distinct ordered junction IDs")
+
     start_distance = float(start_distance_before_first_junction_m)
     minimum_length = float(minimum_route_length_m)
-    if start_distance < 0.0 or minimum_length <= 0.0 or step_m <= 0.0:
-        raise ValueError("junction route distances must be nonnegative and route length positive")
+    step = float(step_m)
+    after_last = float(after_last_junction_m)
+    if (
+        not isfinite(start_distance)
+        or not isfinite(minimum_length)
+        or not isfinite(step)
+        or not isfinite(after_last)
+        or start_distance < 0.0
+        or minimum_length <= 0.0
+        or step <= 0.0
+        or after_last < 0.0
+    ):
+        raise ValueError("junction route distances must be finite and nonnegative, with positive route length and step")
 
-    candidates = {}
-    for entry in carla_map.generate_waypoints(float(step_m)):
-        if _junction_id(entry) != targets[0]:
-            continue
-        for start in entry.previous(max(start_distance, float(step_m))):
-            if bool(getattr(start, "is_junction", False)) or not _is_driving_waypoint(start):
-                continue
-            key = (int(start.road_id), int(start.lane_id))
-            yaw = float(start.transform.rotation.yaw)
-            heading_error = (
-                _yaw_error_degrees(yaw, preferred_entry_yaw_deg)
-                if preferred_entry_yaw_deg is not None else 0.0
-            )
-            position = start.transform.location
-            score = (
-                heading_error,
-                round(float(position.x), 3),
-                round(float(position.y), 3),
-                round(float(start.s), 3),
-            )
-            current = candidates.get(key)
-            if current is None or score < current[0]:
-                candidates[key] = (score, start)
-
-    ordered = sorted(candidates.values(), key=lambda item: item[0])
-    if not ordered:
+    approaches = _junction_approaches(
+        carla_map,
+        targets[0],
+        step,
+        preferred_entry_yaw_deg,
+    )
+    if not approaches:
         raise ValueError(
-            f"junction {targets[0]} has no driving-lane approach with "
-            f"{start_distance:g} m of upstream route"
+            f"junction {targets[0]} has no upstream driving-lane approach"
         )
-    if approach_index >= len(ordered):
+    if approach_index < 0 or approach_index >= len(approaches):
         raise ValueError(
-            f"junction {targets[0]} has {len(ordered)} usable approaches; "
+            f"junction {targets[0]} has {len(approaches)} usable approaches; "
             f"approach_index={approach_index} is unavailable"
         )
 
-    candidate_order = ordered[approach_index:] + ordered[:approach_index]
-    max_route_length = max(minimum_length + 300.0, start_distance + minimum_length + 100.0, 650.0)
+    _, entry, approach_waypoint = approaches[approach_index]
+    resolved_start_distance = max(start_distance, step)
+    start_candidates = {}
+    for start in entry.previous(resolved_start_distance):
+        if (
+            start is None
+            or _junction_id(start) is not None
+            or not _is_driving_waypoint(start)
+        ):
+            continue
+        start_candidates[_waypoint_key(start)] = start
+
+    if not start_candidates:
+        raise ValueError(
+            f"junction {targets[0]} approach {approach_index} "
+            f"({approach_waypoint.road_id}/{approach_waypoint.lane_id}) has no "
+            f"driving-lane start {resolved_start_distance:g} m upstream"
+        )
+
+    candidate_starts = sorted(
+        start_candidates.values(),
+        key=lambda waypoint: (
+            _yaw_error_degrees(
+                float(waypoint.transform.rotation.yaw),
+                float(approach_waypoint.transform.rotation.yaw),
+            ),
+            int(waypoint.road_id),
+            int(waypoint.lane_id),
+            round(float(waypoint.s), 3),
+            round(float(waypoint.transform.location.x), 3),
+            round(float(waypoint.transform.location.y), 3),
+        ),
+    )
+    max_route_length = max(
+        minimum_length + 300.0,
+        resolved_start_distance + minimum_length + 100.0,
+        650.0,
+    )
     max_expansions = 50000
 
-    for _, start in candidate_order:
+    for start in candidate_starts:
         queue = deque([(start, [start], 0.0, 0, None, 0.0)])
         visited = {}
         expansions = 0
         while queue and expansions < max_expansions:
-            current, path, total_length, progress, last_junction, after_last = queue.popleft()
-            current_junction = _junction_id(current)
+            current, path, total_length, progress, last_junction, after_last_distance = queue.popleft()
             if (
                 progress == len(targets)
-                and current_junction is None
-                and after_last >= float(after_last_junction_m)
+                and _junction_id(current) is None
+                and after_last_distance >= after_last
                 and total_length >= minimum_length
             ):
                 return path
             if total_length >= max_route_length:
                 continue
 
-            for following in current.next(float(step_m)):
+            for following in current.next(step):
                 if not _is_driving_waypoint(following):
                     continue
                 segment_length = float(
@@ -300,11 +364,11 @@ def resolve_junction_route(
                     next_last_junction = following_junction
 
                 next_after_last = (
-                    after_last + segment_length
+                    after_last_distance + segment_length
                     if next_progress == len(targets) and following_junction is None
                     else 0.0
                 )
-                after_bucket = int(min(next_after_last, after_last_junction_m) // 4.0)
+                after_bucket = int(min(next_after_last, after_last) // 4.0)
                 state = (
                     _waypoint_key(following),
                     next_progress,
@@ -326,9 +390,9 @@ def resolve_junction_route(
 
     raise RuntimeError(
         f"no directed route found through junctions {list(targets)} "
-        f"from {len(ordered)} candidate approaches"
+        f"from approach {approach_index} "
+        f"({approach_waypoint.road_id}/{approach_waypoint.lane_id})"
     )
-
 
 def route_junction_sequence(route):
     """Return the ordered, de-duplicated junction IDs traversed by a waypoint path."""

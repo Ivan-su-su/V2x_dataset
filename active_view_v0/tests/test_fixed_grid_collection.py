@@ -1,3 +1,6 @@
+import sys
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 import yaml
@@ -15,6 +18,7 @@ from active_view_v0.lane_traffic import (
     validate_lane_traffic,
 )
 from active_view_v0.regional_scenario import (
+    RegionalIntersectionScenario,
     _fixed_grid_spawn_limits,
     _spawn_route_candidates,
 )
@@ -282,23 +286,23 @@ def test_fixed_grid_scene_descriptor_resolves_with_legacy_scene_base(tmp_path):
 
 
 class _FakeLocation:
-    def __init__(self, x):
-        self.x, self.y, self.z = float(x), 0.0, 0.0
+    def __init__(self, x, y=0.0):
+        self.x, self.y, self.z = float(x), float(y), 0.0
 
     def distance(self, other):
-        return abs(self.x - other.x)
+        return float(np.hypot(self.x - other.x, self.y - other.y))
 
 
 class _FakeWaypoint:
-    def __init__(self, index, junction_id=None, road_id=None):
+    def __init__(self, index, junction_id=None, road_id=None, lane_id=-1, x=None, y=0.0):
         self.road_id = int(road_id if road_id is not None else index + 1)
-        self.lane_id = -1
+        self.lane_id = int(lane_id)
         self.s = float(index * 2)
         self.is_junction = junction_id is not None
         self.lane_type = "Driving"
         self._junction = type("Junction", (), {"id": junction_id})()
         self.transform = type("Transform", (), {
-            "location": _FakeLocation(index * 2),
+            "location": _FakeLocation(index * 2 if x is None else x, y),
             "rotation": type("Rotation", (), {"yaw": 0.0})(),
         })()
         self._next = []
@@ -307,8 +311,23 @@ class _FakeWaypoint:
     def next(self, _distance):
         return self._next
 
-    def previous(self, _distance):
-        return self._previous
+    def previous(self, distance):
+        target = max(float(distance), 0.0)
+        if target <= 1e-9:
+            return [self]
+        pending = [(self, 0.0)]
+        results = []
+        while pending:
+            current, travelled = pending.pop(0)
+            for previous in current._previous:
+                next_travelled = travelled + current.transform.location.distance(
+                    previous.transform.location
+                )
+                if next_travelled + 1e-6 >= target:
+                    results.append(previous)
+                else:
+                    pending.append((previous, next_travelled))
+        return results
 
     def get_junction(self):
         return self._junction
@@ -321,6 +340,92 @@ class _FakeMap:
     def generate_waypoints(self, _distance):
         return self.waypoints
 
+
+def _fake_approach_branch(approach_road_id, upstream_x):
+    junction_ids = [None] * 5 + [396] * 4 + [None, 53, None, 1126, None, 1292] + [None] * 18
+    waypoints = []
+    for index, junction_id in enumerate(junction_ids):
+        x = (
+            upstream_x[index]
+            if index < 5
+            else upstream_x[-1] + 2.0 * (index - 4)
+        )
+        road_id = approach_road_id if index < 5 else approach_road_id + 100 + index
+        waypoints.append(
+            _FakeWaypoint(index, junction_id=junction_id, road_id=road_id, x=x)
+        )
+    for left, right in zip(waypoints, waypoints[1:]):
+        left._next = [right]
+        right._previous = [left]
+    return waypoints
+
+
+def _distance_to_first_junction(route):
+    first_index = next(
+        index for index, waypoint in enumerate(route) if waypoint.is_junction
+    )
+    return sum(
+        left.transform.location.distance(right.transform.location)
+        for left, right in zip(route[:first_index], route[1:first_index + 1])
+    )
+
+
+def test_fixed_grid_spawn_checks_occupancy_even_when_forward_limit_is_zero(monkeypatch):
+    monkeypatch.setitem(sys.modules, "carla", SimpleNamespace())
+
+    start = _FakeWaypoint(0, road_id=10)
+    end = _FakeWaypoint(1, road_id=10)
+    start._next = [end]
+    end._previous = [start]
+
+    existing_actor = SimpleNamespace(
+        id=99,
+        attributes={"role_name": "already_spawned"},
+        get_location=lambda: _FakeLocation(2.0),
+    )
+
+    class _OccupiedMap:
+        def get_waypoint(self, _location):
+            return SimpleNamespace(road_id=10, lane_id=-1)
+
+    class _ActorCollection:
+        def filter(self, pattern):
+            assert pattern == "vehicle.*"
+            return [existing_actor]
+
+    class _World:
+        def __init__(self):
+            self.spawn_calls = 0
+
+        def get_actors(self):
+            return _ActorCollection()
+
+        def get_map(self):
+            return _OccupiedMap()
+
+        def try_spawn_actor(self, *_args):
+            self.spawn_calls += 1
+            return None
+
+    world = _World()
+    scenario = RegionalIntersectionScenario.__new__(RegionalIntersectionScenario)
+    scenario._blueprint = lambda _patterns: SimpleNamespace(id="vehicle.test")
+    scenario._set_role = lambda _blueprint, _role: None
+    scenario.actors = []
+    scenario.world = world
+
+    with pytest.raises(RuntimeError, match="no collision-free"):
+        scenario._spawn_cav(
+            "regional_target_a_01",
+            [start, end],
+            speed_difference=0.0,
+            spawn_backoff_offsets_m=[0.0],
+            spawn_forward_limit_m=0.0,
+            spawn_required_junction=838,
+            fixed_grid_target=True,
+        )
+
+    assert world.spawn_calls == 0
 
 def test_junction_route_resolver_follows_the_declared_order_and_exports_lane_segments():
     junction_ids = [None] * 5 + [396, None, 53, None, 1126, None, 1292] + [None] * 18
@@ -343,6 +448,37 @@ def test_junction_route_resolver_follows_the_declared_order_and_exports_lane_seg
     assert route_junction_sequence(route) == [396, 53, 1126, 1292]
     assert route[-1].transform.location.x - route[0].transform.location.x >= 30.0
     assert compress_route_segments(route)
+
+
+def test_junction_route_uses_the_requested_distance_from_a_stable_approach_entry():
+    waypoints = (
+        _fake_approach_branch(10, [12.0, 10.0, 8.0, 6.0, 8.0])
+        + _fake_approach_branch(20, [10.0, 12.0, 14.0, 16.0, 18.0])
+    )
+    carla_map = _FakeMap(waypoints)
+
+    for approach_index, expected_road_id in ((0, 10), (1, 20)):
+        near = resolve_junction_route(
+            carla_map,
+            [396, 53, 1126, 1292],
+            start_distance_before_first_junction_m=4.0,
+            minimum_route_length_m=30.0,
+            approach_index=approach_index,
+        )
+        far = resolve_junction_route(
+            carla_map,
+            [396, 53, 1126, 1292],
+            start_distance_before_first_junction_m=10.0,
+            minimum_route_length_m=30.0,
+            approach_index=approach_index,
+        )
+
+        assert near[0].road_id == expected_road_id
+        assert far[0].road_id == expected_road_id
+        assert _distance_to_first_junction(near) == pytest.approx(4.0)
+        assert _distance_to_first_junction(far) == pytest.approx(10.0)
+        assert route_junction_sequence(near) == [396, 53, 1126, 1292]
+        assert route_junction_sequence(far) == [396, 53, 1126, 1292]
 
 
 def test_lane_traffic_accepts_ordered_junction_route_specs_and_zone_c_cohort():
