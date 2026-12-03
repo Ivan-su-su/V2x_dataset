@@ -332,11 +332,13 @@ def resolve_junction_route(
         best_last_junction = None
 
         for start in candidate_starts:
-            queue = deque([(start, [start], 0.0, 0, None, 0.0)])
+            queue = deque([(start, [start], 0.0, 0, None, 0.0, 0, 0.0, None)])
             visited = {}
             expansions = 0
             while queue and expansions < max_expansions:
-                current, path, total_length, progress, last_junction, after_last_distance = queue.popleft()
+                (current, path, total_length, progress, last_junction,
+                 after_last_distance, trim_index, trim_distance,
+                 calibrated_start_distance) = queue.popleft()
                 if progress > best_progress:
                     best_progress = progress
                     best_last_junction = last_junction
@@ -344,9 +346,11 @@ def resolve_junction_route(
                     progress == len(targets)
                     and _junction_id(current) is None
                     and after_last_distance >= after_last
-                    and total_length >= minimum_length
+                    and calibrated_start_distance is not None
+                    and abs(calibrated_start_distance - resolved_start_distance) <= 3.0
+                    and total_length - trim_distance >= minimum_length
                 ):
-                    return path
+                    return path[trim_index:]
                 if total_length >= max_route_length:
                     continue
 
@@ -364,6 +368,9 @@ def resolve_junction_route(
 
                     next_progress = progress
                     next_last_junction = last_junction
+                    next_trim_index = trim_index
+                    next_trim_distance = trim_distance
+                    next_calibrated_start_distance = calibrated_start_distance
                     following_junction = _junction_id(following)
                     if following_junction is not None and following_junction != last_junction:
                         if following_junction in targets:
@@ -372,6 +379,32 @@ def resolve_junction_route(
                                 and following_junction == targets[next_progress]
                             ):
                                 next_progress += 1
+                                if next_progress == 1:
+                                    prefix_distances = [0.0]
+                                    for left, right in zip(path, path[1:]):
+                                        prefix_distances.append(
+                                            prefix_distances[-1]
+                                            + float(left.transform.location.distance(
+                                                right.transform.location
+                                            ))
+                                        )
+                                    prefix_distances.append(next_length)
+                                    # Calibrate from the path actually found; CARLA's
+                                    # reverse-distance lookup can return a coarse waypoint.
+                                    trim_target = max(
+                                        0.0,
+                                        next_length - resolved_start_distance,
+                                    )
+                                    next_trim_index = min(
+                                        range(len(prefix_distances)),
+                                        key=lambda index: abs(
+                                            prefix_distances[index] - trim_target
+                                        ),
+                                    )
+                                    next_trim_distance = prefix_distances[next_trim_index]
+                                    next_calibrated_start_distance = (
+                                        next_length - next_trim_distance
+                                    )
                             else:
                                 continue
                         next_last_junction = following_junction
@@ -387,6 +420,12 @@ def resolve_junction_route(
                         next_progress,
                         next_last_junction,
                         after_bucket,
+                        next_trim_index,
+                        round(next_trim_distance, 1),
+                        (
+                            round(next_calibrated_start_distance, 1)
+                            if next_calibrated_start_distance is not None else None
+                        ),
                     )
                     if visited.get(state, inf) <= next_length:
                         continue
@@ -398,6 +437,9 @@ def resolve_junction_route(
                         next_progress,
                         next_last_junction,
                         next_after_last,
+                        next_trim_index,
+                        next_trim_distance,
+                        next_calibrated_start_distance,
                     ))
                     expansions += 1
 

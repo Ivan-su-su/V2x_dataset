@@ -482,6 +482,37 @@ def test_junction_route_uses_the_requested_distance_from_a_stable_approach_entry
 
 
 
+
+def test_junction_route_calibrates_start_on_resolved_path_and_keeps_minimum_length():
+    waypoints = [
+        _FakeWaypoint(index, junction_id=396 if index == 5 else None)
+        for index in range(31)
+    ]
+    for left, right in zip(waypoints, waypoints[1:]):
+        left._next = [right]
+        right._previous = [left]
+
+    entry = waypoints[5]
+    entry.previous = lambda distance: (
+        [waypoints[4]] if float(distance) <= 2.0 else [waypoints[0]]
+    )
+
+    route = resolve_junction_route(
+        _FakeMap(waypoints),
+        [396],
+        start_distance_before_first_junction_m=4.0,
+        minimum_route_length_m=50.0,
+        after_last_junction_m=20.0,
+    )
+
+    assert route[0] is waypoints[3]
+    assert _distance_to_first_junction(route) == pytest.approx(4.0)
+    assert sum(
+        left.transform.location.distance(right.transform.location)
+        for left, right in zip(route, route[1:])
+    ) >= 50.0
+
+
 def test_junction_route_falls_back_when_preferred_approach_cannot_complete_chain():
     blocked = _fake_approach_branch(10, [0.0, 2.0, 4.0, 6.0, 8.0])
     blocked[5]._next = []
