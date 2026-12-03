@@ -518,9 +518,19 @@ def test_spawn_route_candidates_back_off_upstream_on_the_same_lane():
 
 def test_dense_fixed_grid_scenes_allow_backoff_without_leaving_arrival_windows():
     expected_offsets = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0]
+    arrival_windows = {"A": (4.0, 19.0), "B": (22.0, 42.0), "C": (31.0, 51.0)}
     for scene_number in ("0033", "0034", "0035", "0036", "0037"):
         scene = resolve_scene(f"Town05/scene_{scene_number}", project=PROJECT)
-        assert scene.config["regional"]["lane_traffic"]["spawn_backoff_offsets_m"] == expected_offsets
+        regional = scene.config["regional"]
+        assert regional["lane_traffic"]["spawn_backoff_offsets_m"] == expected_offsets
+        for role, spec in regional["lane_traffic"]["vehicles"].items():
+            if spec.get("group") != "side" or role.startswith("regional_occluder_"):
+                continue
+            earliest_s, latest_s = arrival_windows[spec["cohort"]]
+            speed_mps = float(spec["speed_mps"])
+            start_m = float(spec["start_distance_before_first_junction_m"])
+            assert start_m / speed_mps >= earliest_s
+            assert (start_m + max(expected_offsets)) / speed_mps <= latest_s
 
 
 def test_fixed_grid_spawn_fallback_respects_platoon_window_and_route_reserve():
