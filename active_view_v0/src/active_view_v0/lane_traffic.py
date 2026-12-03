@@ -244,7 +244,7 @@ def resolve_junction_route(
     step_m=2.0,
     after_last_junction_m=20.0,
 ):
-    """Find a directed waypoint path through an ordered junction chain."""
+    """Find a directed path, falling back across stable approaches in order."""
     targets = tuple(int(value) for value in junction_path)
     if not targets or len(set(targets)) != len(targets):
         raise ValueError("junction route must contain distinct ordered junction IDs")
@@ -281,117 +281,140 @@ def resolve_junction_route(
             f"approach_index={approach_index} is unavailable"
         )
 
-    _, entry, approach_waypoint = approaches[approach_index]
     resolved_start_distance = max(start_distance, step)
-    start_candidates = {}
-    for start in entry.previous(resolved_start_distance):
-        if (
-            start is None
-            or _junction_id(start) is not None
-            or not _is_driving_waypoint(start)
-        ):
-            continue
-        start_candidates[_waypoint_key(start)] = start
-
-    if not start_candidates:
-        raise ValueError(
-            f"junction {targets[0]} approach {approach_index} "
-            f"({approach_waypoint.road_id}/{approach_waypoint.lane_id}) has no "
-            f"driving-lane start {resolved_start_distance:g} m upstream"
-        )
-
-    candidate_starts = sorted(
-        start_candidates.values(),
-        key=lambda waypoint: (
-            _yaw_error_degrees(
-                float(waypoint.transform.rotation.yaw),
-                float(approach_waypoint.transform.rotation.yaw),
-            ),
-            int(waypoint.road_id),
-            int(waypoint.lane_id),
-            round(float(waypoint.s), 3),
-            round(float(waypoint.transform.location.x), 3),
-            round(float(waypoint.transform.location.y), 3),
-        ),
-    )
     max_route_length = max(
         minimum_length + 300.0,
         resolved_start_distance + minimum_length + 100.0,
         650.0,
     )
     max_expansions = 50000
+    failures = []
 
-    for start in candidate_starts:
-        queue = deque([(start, [start], 0.0, 0, None, 0.0)])
-        visited = {}
-        expansions = 0
-        while queue and expansions < max_expansions:
-            current, path, total_length, progress, last_junction, after_last_distance = queue.popleft()
+    # approach_index selects the first preferred approach. Preserve the
+    # original resolver's fallback behavior by trying the remaining stable
+    # approaches in order if this entrance cannot complete the route.
+    for offset in range(len(approaches)):
+        approach_position = (approach_index + offset) % len(approaches)
+        _, entry, approach_waypoint = approaches[approach_position]
+        start_candidates = {}
+        for start in entry.previous(resolved_start_distance):
             if (
-                progress == len(targets)
-                and _junction_id(current) is None
-                and after_last_distance >= after_last
-                and total_length >= minimum_length
+                start is None
+                or _junction_id(start) is not None
+                or not _is_driving_waypoint(start)
             ):
-                return path
-            if total_length >= max_route_length:
                 continue
+            start_candidates[_waypoint_key(start)] = start
 
-            for following in current.next(step):
-                if not _is_driving_waypoint(following):
-                    continue
-                segment_length = float(
-                    current.transform.location.distance(following.transform.location)
-                )
-                if segment_length <= 1e-6:
-                    continue
-                next_length = total_length + segment_length
-                if next_length > max_route_length:
+        if not start_candidates:
+            failures.append(
+                f"{approach_position} ({approach_waypoint.road_id}/"
+                f"{approach_waypoint.lane_id}): no upstream start at "
+                f"{resolved_start_distance:g} m"
+            )
+            continue
+
+        candidate_starts = sorted(
+            start_candidates.values(),
+            key=lambda waypoint: (
+                _yaw_error_degrees(
+                    float(waypoint.transform.rotation.yaw),
+                    float(approach_waypoint.transform.rotation.yaw),
+                ),
+                int(waypoint.road_id),
+                int(waypoint.lane_id),
+                round(float(waypoint.s), 3),
+                round(float(waypoint.transform.location.x), 3),
+                round(float(waypoint.transform.location.y), 3),
+            ),
+        )
+        best_progress = 0
+        best_last_junction = None
+
+        for start in candidate_starts:
+            queue = deque([(start, [start], 0.0, 0, None, 0.0)])
+            visited = {}
+            expansions = 0
+            while queue and expansions < max_expansions:
+                current, path, total_length, progress, last_junction, after_last_distance = queue.popleft()
+                if progress > best_progress:
+                    best_progress = progress
+                    best_last_junction = last_junction
+                if (
+                    progress == len(targets)
+                    and _junction_id(current) is None
+                    and after_last_distance >= after_last
+                    and total_length >= minimum_length
+                ):
+                    return path
+                if total_length >= max_route_length:
                     continue
 
-                next_progress = progress
-                next_last_junction = last_junction
-                following_junction = _junction_id(following)
-                if following_junction is not None and following_junction != last_junction:
-                    if following_junction in targets:
-                        if (
-                            next_progress < len(targets)
-                            and following_junction == targets[next_progress]
-                        ):
-                            next_progress += 1
-                        else:
-                            continue
-                    next_last_junction = following_junction
+                for following in current.next(step):
+                    if not _is_driving_waypoint(following):
+                        continue
+                    segment_length = float(
+                        current.transform.location.distance(following.transform.location)
+                    )
+                    if segment_length <= 1e-6:
+                        continue
+                    next_length = total_length + segment_length
+                    if next_length > max_route_length:
+                        continue
 
-                next_after_last = (
-                    after_last_distance + segment_length
-                    if next_progress == len(targets) and following_junction is None
-                    else 0.0
-                )
-                after_bucket = int(min(next_after_last, after_last) // 4.0)
-                state = (
-                    _waypoint_key(following),
-                    next_progress,
-                    next_last_junction,
-                    after_bucket,
-                )
-                if visited.get(state, inf) <= next_length:
-                    continue
-                visited[state] = next_length
-                queue.append((
-                    following,
-                    path + [following],
-                    next_length,
-                    next_progress,
-                    next_last_junction,
-                    next_after_last,
-                ))
-                expansions += 1
+                    next_progress = progress
+                    next_last_junction = last_junction
+                    following_junction = _junction_id(following)
+                    if following_junction is not None and following_junction != last_junction:
+                        if following_junction in targets:
+                            if (
+                                next_progress < len(targets)
+                                and following_junction == targets[next_progress]
+                            ):
+                                next_progress += 1
+                            else:
+                                continue
+                        next_last_junction = following_junction
+
+                    next_after_last = (
+                        after_last_distance + segment_length
+                        if next_progress == len(targets) and following_junction is None
+                        else 0.0
+                    )
+                    after_bucket = int(min(next_after_last, after_last) // 4.0)
+                    state = (
+                        _waypoint_key(following),
+                        next_progress,
+                        next_last_junction,
+                        after_bucket,
+                    )
+                    if visited.get(state, inf) <= next_length:
+                        continue
+                    visited[state] = next_length
+                    queue.append((
+                        following,
+                        path + [following],
+                        next_length,
+                        next_progress,
+                        next_last_junction,
+                        next_after_last,
+                    ))
+                    expansions += 1
+
+        failures.append(
+            f"{approach_position} ({approach_waypoint.road_id}/"
+            f"{approach_waypoint.lane_id}): reached "
+            f"{best_progress}/{len(targets)} junctions"
+            + (
+                f", last={best_last_junction}"
+                if best_last_junction is not None else ""
+            )
+        )
 
     raise RuntimeError(
-        f"no directed route found through junctions {list(targets)} "
-        f"from approach {approach_index} "
-        f"({approach_waypoint.road_id}/{approach_waypoint.lane_id})"
+        f"no directed route found through junctions {list(targets)}; "
+        f"tried {len(approaches)} approaches starting at {approach_index}: "
+        + "; ".join(failures)
     )
 
 def route_junction_sequence(route):

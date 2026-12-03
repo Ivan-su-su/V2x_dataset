@@ -481,6 +481,25 @@ def test_junction_route_uses_the_requested_distance_from_a_stable_approach_entry
         assert route_junction_sequence(far) == [396, 53, 1126, 1292]
 
 
+
+def test_junction_route_falls_back_when_preferred_approach_cannot_complete_chain():
+    blocked = _fake_approach_branch(10, [0.0, 2.0, 4.0, 6.0, 8.0])
+    blocked[5]._next = []
+    valid = _fake_approach_branch(20, [20.0, 22.0, 24.0, 26.0, 28.0])
+
+    route = resolve_junction_route(
+        _FakeMap(blocked + valid),
+        [396, 53, 1126, 1292],
+        start_distance_before_first_junction_m=4.0,
+        minimum_route_length_m=30.0,
+        approach_index=0,
+    )
+
+    assert route[0].road_id == 20
+    assert route_junction_sequence(route) == [396, 53, 1126, 1292]
+    assert _distance_to_first_junction(route) == pytest.approx(4.0)
+
+
 def test_lane_traffic_accepts_ordered_junction_route_specs_and_zone_c_cohort():
     regional = {
         "lane_traffic": {
