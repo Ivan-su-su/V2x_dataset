@@ -16,7 +16,7 @@ uav:
   nominal_ground_range_m: 69.3
 rsus:
   - {name: rsu_lidar, world_xyz: [-202.818, 12.376, 7.0]}
-  - {name: rsu2_lidar, world_xyz: [-201.019, -78.410, 7.055]
+  - {name: rsu2_lidar, world_xyz: [-201.019, -78.410, 7.055]}
   - {name: rsu3_lidar, world_xyz: [41.795, -12.680, 7.0]}
 cavs:
   regional_ego: {sensor: ego_lidar, junction_path: [396, 53, 1126, 1292]}
