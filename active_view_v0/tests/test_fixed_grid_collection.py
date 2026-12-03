@@ -570,14 +570,24 @@ def test_dense_fixed_grid_scene_descriptors_register_target_platoons_and_occlude
             role: spec for role, spec in vehicles.items()
             if role.startswith("regional_occluder_")
         }
+        passenger_targets = {
+            role: spec for role, spec in targets.items()
+            if not role.startswith("regional_occluder_")
+        }
         observed = {
             cohort: sum(1 for spec in targets.values() if spec.get("cohort") == cohort)
             for cohort in ("A", "B", "C")
         }
+        passenger_observed = {
+            cohort: sum(1 for spec in passenger_targets.values() if spec.get("cohort") == cohort)
+            for cohort in ("A", "B", "C")
+        }
         assert observed == expected_cohorts
+        assert passenger_observed == {cohort: count - 2 for cohort, count in expected_cohorts.items()}
         assert len(targets) == sum(expected_cohorts.values())
+        assert len(passenger_targets) == sum(expected_cohorts.values()) - 6
         assert len(occluders) == 6
-        assert set(occluders) <= ignored
+        assert set(occluders).isdisjoint(ignored)
         assert all(
             spec["blueprints"] == ["vehicle.carlamotors.european_hgv"]
             for spec in occluders.values()

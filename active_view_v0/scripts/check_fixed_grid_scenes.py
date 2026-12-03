@@ -77,7 +77,11 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
             "cohort": spec.get("cohort"),
             "road_id": road_id,
             "lane_id": lane_id,
-            "is_target_vehicle": spec["group"] == "side" and role not in ignored_roles,
+            "is_scored_vehicle": spec["group"] == "side" and role not in ignored_roles,
+            "is_target_vehicle": (
+                spec["group"] == "side" and role not in ignored_roles
+                and not role.startswith("regional_occluder_")
+            ),
             "is_occluder_vehicle": role.startswith("regional_occluder_"),
             "start_world_xyz": start_xyz,
             "route_length_m": round(route_length, 2),
@@ -115,11 +119,18 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
         if role not in ignored_roles
     }
     occluder_roles = [
-        role for role in side_specs
-        if role.startswith("regional_occluder_") and role in ignored_roles
+        role for role in side_specs if role.startswith("regional_occluder_")
     ]
+    passenger_specs = {
+        role: spec for role, spec in target_specs.items()
+        if not role.startswith("regional_occluder_")
+    }
     target_by_cohort = {
         cohort: sum(1 for spec in target_specs.values() if spec.get("cohort") == cohort)
+        for cohort in ("A", "B", "C")
+    }
+    passenger_by_cohort = {
+        cohort: sum(1 for spec in passenger_specs.values() if spec.get("cohort") == cohort)
         for cohort in ("A", "B", "C")
     }
     rsu_inside = all(bool(item["inside_evaluation_roi"]) for item in layout["rsus"])
@@ -146,7 +157,10 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
         "sensor_count": expected_sensors,
         "target_vehicle_count": len(target_specs),
         "target_vehicle_count_by_cohort": target_by_cohort,
+        "passenger_target_vehicle_count": len(passenger_specs),
+        "passenger_target_vehicle_count_by_cohort": passenger_by_cohort,
         "occluder_vehicle_count": len(occluder_roles),
+        "occluders_in_ground_truth": True,
         "total_side_traffic_count": len(side_specs),
         "density_gate": cfg["regional"].get("density_validation", {}),
         "minimum_spawn_gap_m": minimum_gap,
