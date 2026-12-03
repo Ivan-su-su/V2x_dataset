@@ -431,6 +431,7 @@ def resolve_junction_route(
         f"{progress_detail}"
     )
 
+
 def route_junction_sequence(route):
     """Return the ordered, de-duplicated junction IDs traversed by a waypoint path."""
     output = []

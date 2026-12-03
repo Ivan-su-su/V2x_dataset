@@ -469,7 +469,6 @@ def test_junction_route_uses_the_requested_distance_from_a_stable_approach_entry
 
 
 
-
 def test_junction_route_calibrates_start_on_resolved_path_and_keeps_minimum_length():
     waypoints = [
         _FakeWaypoint(index, junction_id=396 if index == 5 else None)

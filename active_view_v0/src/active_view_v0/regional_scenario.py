@@ -273,7 +273,7 @@ class RegionalIntersectionScenario:
                 role: {
                     "actor_id": int(item.actor.id),
                     "color": item.color,
-                            "xyz": [[float(p.x), float(p.y), float(p.z)] for p in item.path],
+                    "xyz": [[float(p.x), float(p.y), float(p.z)] for p in item.path],
                     "junction_sequence": route_junction_sequence(item.waypoints or []),
                     "lane_segments": compress_route_segments(item.waypoints or []),
                     **({"junction_exit_xyz": self._lane_crossings[role]}
