@@ -43,6 +43,7 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
     vehicles = cfg["regional"]["lane_traffic"]["vehicles"]
     route_records = {}
     spawn_points = []
+    ignored_roles = set(str(role) for role in cfg["scoring"].get("ignore_roles", []))
 
     for role, spec in vehicles.items():
         route = resolve_vehicle_route(carla_map, spec)
@@ -68,9 +69,16 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
                 f"observed {actual_junctions}"
             )
         start_xyz = positions[0]
-        spawn_points.append((role, start_xyz))
+        road_id = int(route[0].road_id)
+        lane_id = int(route[0].lane_id)
+        spawn_points.append((role, start_xyz, road_id, lane_id))
         route_records[role] = {
             "group": spec["group"],
+            "cohort": spec.get("cohort"),
+            "road_id": road_id,
+            "lane_id": lane_id,
+            "is_target_vehicle": spec["group"] == "side" and role not in ignored_roles,
+            "is_occluder_vehicle": role.startswith("regional_occluder_"),
             "start_world_xyz": start_xyz,
             "route_length_m": round(route_length, 2),
             "junction_sequence": actual_junctions,
@@ -83,15 +91,37 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
         }
 
     spawn_gaps = []
-    for index, (first_role, first_xyz) in enumerate(spawn_points):
-        for second_role, second_xyz in spawn_points[index + 1:]:
+    for index, (first_role, first_xyz, first_road, first_lane) in enumerate(spawn_points):
+        for second_role, second_xyz, second_road, second_lane in spawn_points[index + 1:]:
+            # Parallel adjacent lanes may legitimately be closer than 9 m.
+            # Only same directed OpenDRIVE lanes need longitudinal separation.
+            if (first_road, first_lane) != (second_road, second_lane):
+                continue
             spawn_gaps.append({
                 "first": first_role,
                 "second": second_role,
+                "road_id": first_road,
+                "lane_id": first_lane,
                 "distance_m": round(_distance(first_xyz, second_xyz), 3),
             })
     minimum_gap = min((item["distance_m"] for item in spawn_gaps), default=None)
 
+    side_specs = {
+        role: spec for role, spec in vehicles.items()
+        if spec["group"] == "side"
+    }
+    target_specs = {
+        role: spec for role, spec in side_specs.items()
+        if role not in ignored_roles
+    }
+    occluder_roles = [
+        role for role in side_specs
+        if role.startswith("regional_occluder_") and role in ignored_roles
+    ]
+    target_by_cohort = {
+        cohort: sum(1 for spec in target_specs.values() if spec.get("cohort") == cohort)
+        for cohort in ("A", "B", "C")
+    }
     rsu_inside = all(bool(item["inside_evaluation_roi"]) for item in layout["rsus"])
     if not rsu_inside or not layout["uav_inside_evaluation_roi"]:
         raise ValueError(f"{scene_id}: one or more static sensors are outside the evaluation ROI")
@@ -114,9 +144,11 @@ def inspect_scene(scene_id: str, carla_map: Any) -> dict[str, Any]:
         "rsus": layout["rsus"],
         "uav_initial_world_xyz": layout["uav_initial_world_xyz"],
         "sensor_count": expected_sensors,
-        "target_vehicle_count": sum(
-            1 for spec in vehicles.values() if spec["group"] == "side"
-        ),
+        "target_vehicle_count": len(target_specs),
+        "target_vehicle_count_by_cohort": target_by_cohort,
+        "occluder_vehicle_count": len(occluder_roles),
+        "total_side_traffic_count": len(side_specs),
+        "density_gate": cfg["regional"].get("density_validation", {}),
         "minimum_spawn_gap_m": minimum_gap,
         "spawn_gap_check_passed": minimum_gap is None or minimum_gap >= 9.0,
         "spawn_gaps": spawn_gaps,
@@ -134,7 +166,7 @@ def main() -> None:
     parser.add_argument(
         "--scenes",
         nargs="+",
-        default=[f"Town05/scene_{index:04d}" for index in range(28, 33)],
+        default=[f"Town05/scene_{index:04d}" for index in range(33, 38)],
     )
     parser.add_argument("--output", type=Path, default=None)
     args = parser.parse_args()

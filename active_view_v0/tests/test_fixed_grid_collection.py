@@ -547,3 +547,45 @@ def test_short_fixed_grid_smoke_does_not_require_legacy_ego_phase_windows():
     cfg["regional"]["duration_s"] = 2.0
     cfg["regional"]["frame_count"] = 20
     validate_config(cfg)
+
+
+def test_dense_fixed_grid_scene_descriptors_register_target_platoons_and_occluders():
+    expected = {
+        33: {"A": 14, "B": 14, "C": 14},
+        34: {"A": 18, "B": 12, "C": 12},
+        35: {"A": 12, "B": 18, "C": 12},
+        36: {"A": 12, "B": 12, "C": 18},
+        37: {"A": 16, "B": 16, "C": 16},
+    }
+    for number, expected_cohorts in expected.items():
+        scene = resolve_scene(f"Town05/scene_{number:04d}", project=PROJECT)
+        cfg = scene.config
+        vehicles = cfg["regional"]["lane_traffic"]["vehicles"]
+        ignored = set(cfg["scoring"]["ignore_roles"])
+        targets = {
+            role: spec for role, spec in vehicles.items()
+            if spec["group"] == "side" and role not in ignored
+        }
+        occluders = {
+            role: spec for role, spec in vehicles.items()
+            if role.startswith("regional_occluder_")
+        }
+        observed = {
+            cohort: sum(1 for spec in targets.values() if spec.get("cohort") == cohort)
+            for cohort in ("A", "B", "C")
+        }
+        assert observed == expected_cohorts
+        assert len(targets) == sum(expected_cohorts.values())
+        assert len(occluders) == 6
+        assert set(occluders) <= ignored
+        assert all(
+            spec["blueprints"] == ["vehicle.carlamotors.european_hgv"]
+            for spec in occluders.values()
+        )
+        density = cfg["regional"]["density_validation"]
+        assert density["minimum_targets_per_frame"] == 30
+        assert density["maximum_targets_per_frame"] == 40
+        assert density["target_band_min_fraction"] == 0.8
+        assert cfg["collection"]["mode"] == "fixed_grid"
+        layout = build_fixed_grid_layout(cfg)
+        assert layout["size_xy_m"] == [300.0, 300.0]
