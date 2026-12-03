@@ -138,6 +138,7 @@ regional:
         group: car2
         speed_mps: 5.0
         route_junctions: [396, 838, 562, 1722]
+        approach_index: 2  # Road 8/-1; validated through all four junctions
         start_distance_before_first_junction_m: 30.0
         minimum_route_length_m: 340.0
         preferred_entry_yaw_deg: -90.0
