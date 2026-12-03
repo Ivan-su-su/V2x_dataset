@@ -10,6 +10,7 @@ import numpy as np
 ROLE_COLORS = {
     "regional_ego": "#f59e0b",
     "regional_car1": "#22c55e",
+    "regional_car2": "#0ea5e9",
     "regional_car3": "#3b82f6",
     "regional_j2_blocker": "#ef4444",
     "regional_corridor_blocker": "#a855f7",
@@ -37,7 +38,8 @@ ROLE_COLORS = {
 ROLE_LABELS = {
     "regional_ego": "CAV-1 / Ego",
     "regional_car1": "CAV-2 / J1",
-    "regional_car3": "CAV-2 / J2 transient",
+    "regional_car2": "CAV-2 / fixed-grid",
+    "regional_car3": "CAV-3",
     "regional_j2_blocker": "J2 moving blocker",
     "regional_corridor_blocker": "Ego-lane blocker",
     "regional_j2_reverse_1": "J2 opposite flow",
@@ -61,7 +63,39 @@ ROLE_LABELS = {
     "regional_late_5": "Late-5",
     "regional_background": "NPC",
 }
-SENSING_AGENT_ROLES = ("regional_ego", "regional_car1", "regional_car3")
+SENSING_AGENT_ROLES = ("regional_ego", "regional_car1", "regional_car2", "regional_car3")
+
+
+def _rsu_positions(rsu_xyz: list[float] | list[list[float]]) -> list[list[float]]:
+    values = np.asarray(rsu_xyz, dtype=np.float64)
+    if values.ndim == 1:
+        values = values.reshape(1, -1)
+    if values.ndim != 2 or values.shape[1] != 3:
+        raise ValueError("RSU positions must be one XYZ vector or a list of XYZ vectors")
+    return values.tolist()
+
+
+def _role_color(role: str) -> str:
+    if role.startswith("regional_target_a_"):
+        return "#f59e0b"
+    if role.startswith("regional_target_b_"):
+        return "#0ea5e9"
+    if role.startswith("regional_target_c_"):
+        return "#22c55e"
+    if role.startswith("regional_occluder_"):
+        return "#7f1d1d"
+    return ROLE_COLORS.get(role, "#94a3b8")
+
+
+def _role_label(role: str) -> str | None:
+    if role in ROLE_LABELS:
+        return ROLE_LABELS[role]
+    if role.startswith("regional_occluder_"):
+        parts = role.split("_")
+        if len(parts) >= 4:
+            return f"HGV occluder {parts[2].upper()}-{parts[3]}"
+    return None
+
 
 
 def scene_bounds(corridor: Any, margin_m: float) -> tuple[float, float, float, float]:
@@ -76,13 +110,15 @@ def render_timeline(
     carla_map: Any,
     corridor: Any,
     grid: list[dict[str, Any]],
-    rsu_xyz: list[float],
+    rsu_xyz: list[float] | list[list[float]],
     routes: dict[str, dict[str, Any]],
     snapshots: list[dict[str, Any]],
     output: str | Path,
     margin_m: float,
     sensor_ranges: dict[str, float] | None = None,
     evaluation_roi: dict[str, Any] | None = None,
+    junction_markers: list[dict[str, Any]] | None = None,
+    rsu_labels: list[str] | None = None,
 ) -> Path:
     import matplotlib.pyplot as plt
 
@@ -115,6 +151,8 @@ def render_timeline(
             bounds=bounds,
             sensor_ranges=sensor_ranges,
             evaluation_roi=evaluation_roi,
+            junction_markers=junction_markers,
+            rsu_labels=rsu_labels,
         )
     for axis in axes_array[len(snapshots) :]:
         axis.set_visible(False)
@@ -134,7 +172,7 @@ def render_snapshot(
     carla_map: Any,
     corridor: Any,
     grid: list[dict[str, Any]],
-    rsu_xyz: list[float],
+    rsu_xyz: list[float] | list[list[float]],
     routes: dict[str, dict[str, Any]],
     actors: list[dict[str, Any]],
     elapsed_s: float,
@@ -142,6 +180,8 @@ def render_snapshot(
     bounds: tuple[float, float, float, float] | None = None,
     sensor_ranges: dict[str, float] | None = None,
     evaluation_roi: dict[str, Any] | None = None,
+    junction_markers: list[dict[str, Any]] | None = None,
+    rsu_labels: list[str] | None = None,
 ) -> None:
     from matplotlib.lines import Line2D
     from matplotlib.patches import Polygon, Rectangle
@@ -177,15 +217,19 @@ def render_snapshot(
             zorder=4,
         )
 
-    for index, info in enumerate((corridor.first, corridor.second), start=1):
-        cx, cy, _ = info.center
-        ex, ey, _ = info.extent
+    markers = junction_markers or [
+        {"center": corridor.first.center, "extent": corridor.first.extent, "label": "J1"},
+        {"center": corridor.second.center, "extent": corridor.second.extent, "label": "J2"},
+    ]
+    for index, info in enumerate(markers):
+        cx, cy, _ = info["center"]
+        ex, ey, _ = info["extent"]
         axis.add_patch(
             Rectangle(
                 (cx - ex, cy - ey),
                 2.0 * ex,
                 2.0 * ey,
-                edgecolor="#7c3aed" if index == 2 else "#475569",
+                edgecolor=("#7c3aed" if index == 1 else "#475569"),
                 facecolor="none",
                 linewidth=2.2,
                 linestyle="--",
@@ -195,10 +239,10 @@ def render_snapshot(
         axis.text(
             cx,
             cy + ey + 3.0,
-            f"J{index}",
+            str(info["label"]),
             ha="center",
             va="bottom",
-            fontsize=12,
+            fontsize=11,
             fontweight="bold",
             color="#312e81",
             zorder=8,
@@ -281,29 +325,20 @@ def render_snapshot(
         zorder=10,
     )
 
+    rsu_positions = _rsu_positions(rsu_xyz)
     if sensor_ranges:
-        _draw_sensor_ranges_map(axis, actors, rsu_xyz, center_item["location"], sensor_ranges)
+        _draw_sensor_ranges_map(axis, actors, rsu_positions, center_item["location"], sensor_ranges)
 
-    axis.scatter(
-        [rsu_xyz[0]],
-        [rsu_xyz[1]],
-        s=140,
-        marker="P",
-        color="#dc2626",
-        edgecolors="white",
-        linewidths=1.0,
-        zorder=10,
-    )
-    axis.text(
-        rsu_xyz[0],
-        rsu_xyz[1] + 4.0,
-        "RSU (360°)",
-        ha="center",
-        color="#991b1b",
-        fontsize=10,
-        fontweight="bold",
-        zorder=10,
-    )
+    labels = rsu_labels or [f"RSU-{index + 1}" for index in range(len(rsu_positions))]
+    for position, label in zip(rsu_positions, labels):
+        axis.scatter(
+            [position[0]], [position[1]], s=140, marker="P", color="#dc2626",
+            edgecolors="white", linewidths=1.0, zorder=10,
+        )
+        axis.text(
+            position[0], position[1] + 4.0, label, ha="center", color="#991b1b",
+            fontsize=9, fontweight="bold", zorder=10,
+        )
 
     for actor in actors:
         role = actor["role_name"]
@@ -312,7 +347,7 @@ def render_snapshot(
         length = 2.0 * actor["bbox_extent"][0]
         width = 2.0 * actor["bbox_extent"][1]
         corners = _oriented_rectangle(x, y, max(length, 2.5), max(width, 1.2), yaw)
-        color = ROLE_COLORS.get(role, "#94a3b8")
+        color = _role_color(role)
         axis.add_patch(
             Polygon(
                 corners,
@@ -324,11 +359,12 @@ def render_snapshot(
                 zorder=9 if role != "regional_background" else 8,
             )
         )
-        if role in ROLE_LABELS and role != "regional_background":
+        label = _role_label(role)
+        if label and role != "regional_background":
             axis.text(
                 x,
                 y + 2.8,
-                ROLE_LABELS[role],
+                label,
                 ha="center",
                 fontsize=9,
                 color="#111827",
@@ -355,11 +391,16 @@ def render_snapshot(
     )
     handles = [
         Line2D([0], [0], color=ROLE_COLORS["regional_ego"], lw=5, label="CAV-1 / Ego"),
-        Line2D([0], [0], color=ROLE_COLORS["regional_car3"], lw=5, label="CAV-2 / J2"),
+        Line2D([0], [0], color=ROLE_COLORS["regional_car2"], lw=5, label="CAV-2"),
+        Line2D([0], [0], color=ROLE_COLORS["regional_car3"], lw=5, label="CAV-3"),
         Line2D([0], [0], color=ROLE_COLORS["regional_cav2_blocker"], lw=5,
                label="moving blocker"),
         Line2D([0], [0], marker="P", color="w", markerfacecolor="#dc2626", markersize=10, label="RSU"),
         Line2D([0], [0], marker="o", color="#7c3aed", markerfacecolor="none", linestyle="None", label="UAV candidates"),
+        Line2D([0], [0], color="#f59e0b", lw=5, label="A-zone target"),
+        Line2D([0], [0], color="#0ea5e9", lw=5, label="B-zone target"),
+        Line2D([0], [0], color="#22c55e", lw=5, label="C-zone target"),
+        Line2D([0], [0], color="#7f1d1d", lw=5, label="HGV occluder"),
     ]
     if sensor_ranges:
         handles.extend(
@@ -398,7 +439,7 @@ def compose_rgb_timeline(image_paths: list[Path], times_s: list[float], output: 
 def timeline_bounds(
     corridor: Any,
     grid: list[dict[str, Any]],
-    rsu_xyz: list[float],
+    rsu_xyz: list[float] | list[list[float]],
     routes: dict[str, dict[str, Any]],
     snapshots: list[dict[str, Any]],
     margin_m: float,
@@ -406,10 +447,11 @@ def timeline_bounds(
     evaluation_roi: dict[str, Any] | None = None,
 ) -> tuple[float, float, float, float]:
     """Bounds that keep both junctions and every tracked CAV route visible."""
+    rsu_positions = _rsu_positions(rsu_xyz)
     points: list[list[float]] = [
         list(corridor.first.center[:2]),
         list(corridor.second.center[:2]),
-        list(rsu_xyz[:2]),
+        *[list(position[:2]) for position in rsu_positions],
     ]
     points.extend([list(item["location"][:2]) for item in grid])
     if evaluation_roi is not None:
@@ -427,12 +469,13 @@ def timeline_bounds(
     maximum = xy.max(axis=0) + float(margin_m)
     if sensor_ranges:
         range_boxes = [
-            (np.asarray(rsu_xyz[:2], dtype=np.float64), float(sensor_ranges["rsu_m"])),
-            (
-                np.asarray(grid[len(grid) // 2]["location"][:2], dtype=np.float64),
-                float(sensor_ranges["uav_ground_m"]),
-            ),
+            (np.asarray(position[:2], dtype=np.float64), float(sensor_ranges["rsu_m"]))
+            for position in rsu_positions
         ]
+        range_boxes.append((
+            np.asarray(grid[len(grid) // 2]["location"][:2], dtype=np.float64),
+            float(sensor_ranges["uav_ground_m"]),
+        ))
         for snapshot in snapshots:
             for actor in snapshot["actors"]:
                 if actor.get("role_name") in SENSING_AGENT_ROLES:
@@ -453,12 +496,14 @@ def annotate_rgb_snapshot(
     output: str | Path,
     camera: Any,
     actors: list[dict[str, Any]],
-    rsu_xyz: list[float],
+    rsu_xyz: list[float] | list[list[float]],
     grid: list[dict[str, Any]],
     junction_centers: list[list[float]],
     elapsed_s: float,
     sensor_ranges: dict[str, float] | None = None,
     evaluation_roi: dict[str, Any] | None = None,
+    junction_labels: list[str] | None = None,
+    rsu_labels: list[str] | None = None,
 ) -> tuple[Path, dict[str, bool]]:
     """Overlay world-coordinate labels on a real CARLA RGB camera frame."""
     import matplotlib.pyplot as plt
@@ -470,15 +515,20 @@ def annotate_rgb_snapshot(
     fov = float(camera.attributes["fov"])
     world_to_camera = np.asarray(camera.get_transform().get_inverse_matrix(), dtype=np.float64)
 
-    tracked = [actor for actor in actors if actor.get("role_name") in ROLE_LABELS]
+    tracked = [
+        actor for actor in actors
+        if actor.get("role_name") in ROLE_LABELS
+        or str(actor.get("role_name", "")).startswith("regional_occluder_")
+    ]
     actor_points = np.asarray([actor["location"] for actor in tracked], dtype=np.float64)
     actor_uv, actor_valid = project_world_to_camera(actor_points, world_to_camera, width, height, fov)
 
     grid_points = np.asarray([item["location"] for item in grid], dtype=np.float64)
     center_index = len(grid) // 2
     grid_uv, grid_valid = project_world_to_camera(grid_points, world_to_camera, width, height, fov)
+    rsu_positions = _rsu_positions(rsu_xyz)
     rsu_uv, rsu_valid = project_world_to_camera(
-        np.asarray([rsu_xyz], dtype=np.float64), world_to_camera, width, height, fov
+        np.asarray(rsu_positions, dtype=np.float64), world_to_camera, width, height, fov
     )
     junction_uv, junction_valid = project_world_to_camera(
         np.asarray(junction_centers, dtype=np.float64), world_to_camera, width, height, fov
@@ -538,23 +588,26 @@ def annotate_rgb_snapshot(
         u, v = grid_uv[center_index]
         _rgb_marker(axis, u, v, "Drone init", "#7c3aed", marker="X", offset=(12, 18))
 
-    if bool(rsu_valid[0]):
-        u, v = rsu_uv[0]
-        _rgb_marker(axis, u, v, "RSU", "#dc2626", marker="P", offset=(12, -18))
+    labels = rsu_labels or [f"RSU-{index + 1}" for index in range(len(rsu_positions))]
+    for index, valid in enumerate(rsu_valid):
+        if valid:
+            u, v = rsu_uv[index]
+            _rgb_marker(axis, u, v, labels[index], "#dc2626", marker="P", offset=(12, -18))
 
+    labels = junction_labels or [f"J{index + 1}" for index in range(len(junction_centers))]
     for index, valid in enumerate(junction_valid):
         if valid:
             u, v = junction_uv[index]
-            _rgb_marker(axis, u, v, f"J{index + 1}", "#06b6d4", marker="+", offset=(10, 16))
+            _rgb_marker(axis, u, v, labels[index], "#06b6d4", marker="+", offset=(10, 16))
 
     visible_roles: dict[str, bool] = {
-        ROLE_LABELS[actor["role_name"]]: False
+        (_role_label(actor["role_name"]) or actor["role_name"]): False
         for actor in tracked
         if actor["role_name"] != "regional_background"
     }
     for actor, uv, valid in zip(tracked, actor_uv, actor_valid):
         role = actor["role_name"]
-        label = ROLE_LABELS[role]
+        label = _role_label(role) or role
         if role == "regional_background" or not valid:
             continue
         visible_roles[label] = True
@@ -612,7 +665,7 @@ def project_world_to_camera(
 def _draw_sensor_ranges_map(
     axis: Any,
     actors: list[dict[str, Any]],
-    rsu_xyz: list[float],
+    rsu_xyz: list[float] | list[list[float]],
     drone_xyz: list[float],
     ranges: dict[str, float],
 ) -> None:
@@ -628,10 +681,11 @@ def _draw_sensor_ranges_map(
             Circle((x, y), ranges["vehicle_m"], fill=False, edgecolor=color,
                    linewidth=1.1, linestyle="--", alpha=0.45, zorder=3)
         )
-    axis.add_patch(
-        Circle((rsu_xyz[0], rsu_xyz[1]), ranges["rsu_m"], fill=False,
-               edgecolor="#dc2626", linewidth=1.2, linestyle="--", alpha=0.5, zorder=3)
-    )
+    for position in _rsu_positions(rsu_xyz):
+        axis.add_patch(
+            Circle((position[0], position[1]), ranges["rsu_m"], fill=False,
+                   edgecolor="#dc2626", linewidth=1.2, linestyle="--", alpha=0.5, zorder=3)
+        )
     axis.add_patch(
         Circle((drone_xyz[0], drone_xyz[1]), ranges["uav_ground_m"], fill=False,
                edgecolor="#7c3aed", linewidth=1.4, linestyle="--", alpha=0.65, zorder=3)
@@ -641,7 +695,7 @@ def _draw_sensor_ranges_map(
 def _draw_sensor_ranges_rgb(
     axis: Any,
     actors: list[dict[str, Any]],
-    rsu_xyz: list[float],
+    rsu_xyz: list[float] | list[list[float]],
     drone_xyz: list[float],
     junction_centers: list[list[float]],
     ranges: dict[str, float],
@@ -659,20 +713,15 @@ def _draw_sensor_ranges_rgb(
             axis, [x, y, z], ranges["vehicle_m"], ROLE_COLORS[role],
             world_to_camera, width, height, fov, alpha=0.48,
         )
+    for position in _rsu_positions(rsu_xyz):
+        _draw_projected_circle(
+            axis, position, ranges["rsu_m"], "#dc2626",
+            world_to_camera, width, height, fov, alpha=0.5,
+        )
+    ground_z = float(drone_xyz[2]) - float(ranges.get("uav_height_agl_m", 0.0))
     _draw_projected_circle(
         axis,
-        [rsu_xyz[0], rsu_xyz[1], junction_centers[0][2]],
-        ranges["rsu_m"],
-        "#dc2626",
-        world_to_camera,
-        width,
-        height,
-        fov,
-        alpha=0.5,
-    )
-    _draw_projected_circle(
-        axis,
-        [drone_xyz[0], drone_xyz[1], junction_centers[1][2]],
+        [drone_xyz[0], drone_xyz[1], ground_z],
         ranges["uav_ground_m"],
         "#7c3aed",
         world_to_camera,

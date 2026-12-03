@@ -14,6 +14,9 @@ from .config import dump_effective_config, load_config
 from .weather import weather_parameters
 from .corridors import rank_connected_junctions
 from .regional_layout import build_regional_layout, resolve_regional_corridor
+from .fixed_grid_layout import build_fixed_grid_layout
+from .geometry import make_grid, yaw_to_axes
+from .junctions import rank_junctions
 from .regional_scenario import RegionalIntersectionScenario
 from .sensors import SensorRig
 
@@ -41,10 +44,50 @@ def preview(config_path: str | Path, overwrite: bool = False) -> Path:
     dump_effective_config(cfg, output_dir / "effective_config.yaml")
 
     corridor = resolve_regional_corridor(world.get_map(), regional)
-    layout = build_regional_layout(corridor, cfg)
-    rsu_xyz = layout["rsu_xyz"]
-    grid = layout["grid"]
-    evaluation_roi = layout["evaluation_roi"]
+    fixed_grid_mode = cfg.get("collection", {}).get("mode") == "fixed_grid"
+    fixed_layout = build_fixed_grid_layout(cfg) if fixed_grid_mode else None
+    if fixed_grid_mode:
+        forward, right = yaw_to_axes(float(fixed_layout["yaw_deg"]))
+        grid = make_grid(
+            fixed_layout["center_world_xyz"],
+            forward,
+            right,
+            int(cfg["grid"]["size"]),
+            float(cfg["grid"]["spacing_m"]),
+            float(cfg["grid"]["height_m"]),
+        )
+        rsu_xyz = [item["world_xyz"] for item in fixed_layout["rsus"]]
+        evaluation_roi = fixed_layout["evaluation_roi"]
+        cohort_junctions: dict[str, int] = {}
+        for spec in regional["lane_traffic"]["vehicles"].values():
+            if spec.get("group") == "side" and spec.get("cohort") in {"A", "B", "C"}:
+                cohort_junctions.setdefault(str(spec["cohort"]), int(spec["junction_id"]))
+        junction_info = {int(item.junction_id): item for item in rank_junctions(world.get_map())}
+        junction_markers = []
+        junction_centers = []
+        junction_labels = []
+        for cohort in ("A", "B", "C"):
+            junction_id = cohort_junctions.get(cohort)
+            if junction_id is None:
+                continue
+            info = junction_info[junction_id]
+            junction_markers.append({
+                "center": list(info.center),
+                "extent": list(info.extent),
+                "label": f"{cohort} / J{junction_id}",
+            })
+            junction_centers.append(list(info.center))
+            junction_labels.append(f"{cohort} / J{junction_id}")
+        rsu_labels = [str(item["name"]).replace("_lidar", "").upper() for item in fixed_layout["rsus"]]
+    else:
+        layout = build_regional_layout(corridor, cfg)
+        rsu_xyz = layout["rsu_xyz"]
+        grid = layout["grid"]
+        evaluation_roi = layout["evaluation_roi"]
+        junction_markers = None
+        junction_centers = [list(corridor.first.center), list(corridor.second.center)]
+        junction_labels = None
+        rsu_labels = ["RSU"]
     sensor_ranges = _sensor_range_summary(cfg, corridor, grid)
 
     original_settings = world.get_settings()
@@ -65,7 +108,7 @@ def preview(config_path: str | Path, overwrite: bool = False) -> Path:
         scenario.setup()
         scenario_meta = scenario.metadata()
         camera_rig = SensorRig(world, float(carla_cfg["fixed_delta_seconds"]))
-        overhead_camera = _add_overhead_camera(camera_rig, corridor, cfg)
+        overhead_camera = _add_overhead_camera(camera_rig, corridor, cfg, fixed_layout=fixed_layout)
 
         dt = float(carla_cfg["fixed_delta_seconds"])
         warmup_s = float(regional["warmup_s"])
@@ -103,10 +146,12 @@ def preview(config_path: str | Path, overwrite: bool = False) -> Path:
                 actors,
                 rsu_xyz,
                 grid,
-                [list(corridor.first.center), list(corridor.second.center)],
+                junction_centers,
                 elapsed_s,
                 sensor_ranges=sensor_ranges,
                 evaluation_roi=evaluation_roi,
+                junction_labels=junction_labels,
+                rsu_labels=rsu_labels,
             )
             annotated_rgb_paths.append(annotated_rgb_path)
             snapshots.append(
@@ -125,28 +170,38 @@ def preview(config_path: str | Path, overwrite: bool = False) -> Path:
 
         if not snapshots:
             raise RuntimeError("no snapshots were produced; regional.snapshot_times_s is empty")
+        preview_routes = scenario_meta["routes"]
+        if fixed_grid_mode:
+            preview_routes = {
+                role: route for role, route in scenario_meta["routes"].items()
+                if role in regional["agent_sensors"] or role.startswith("regional_occluder_")
+            }
         map_bev = render_timeline(
             world.get_map(),
             corridor,
             grid,
             rsu_xyz,
-            scenario_meta["routes"],
+            preview_routes,
             snapshots,
             output_dir / "global_bev_annotated_timeline.png",
             float(regional["bev_margin_m"]),
             evaluation_roi=evaluation_roi,
+            junction_markers=junction_markers,
+            rsu_labels=rsu_labels,
         )
         sensor_range_bev = render_timeline(
             world.get_map(),
             corridor,
             grid,
             rsu_xyz,
-            scenario_meta["routes"],
+            preview_routes,
             snapshots,
             output_dir / "global_bev_sensor_ranges_timeline.png",
             float(regional["bev_margin_m"]),
             sensor_ranges=sensor_ranges,
             evaluation_roi=evaluation_roi,
+            junction_markers=junction_markers,
+            rsu_labels=rsu_labels,
         )
         raw_rgb_bev = compose_rgb_timeline(
             rgb_paths,
@@ -180,7 +235,10 @@ def preview(config_path: str | Path, overwrite: bool = False) -> Path:
             "map": world.get_map().name,
             "corridor": corridor.as_dict(),
             "rsu_xyz": rsu_xyz,
+            "rsu_labels": rsu_labels,
             "uav_grid": grid,
+            "fixed_grid": fixed_layout,
+            "zone_markers": junction_markers,
             "grid_center_xyz": layout["grid_center_xyz"],
             "uav_service_region": ("explicit_fixed_world_frame" if "layout" in (regional.get("lane_traffic") or {})
                                    else "corridor_to_junction_2_fixed_world_frame"),
@@ -188,6 +246,7 @@ def preview(config_path: str | Path, overwrite: bool = False) -> Path:
             "evaluation_roi": evaluation_roi,
             "sensor_ranges": sensor_ranges,
             "routes": scenario_meta["routes"],
+            "rendered_routes": sorted(preview_routes),
             "fixed_signal_plan": scenario_meta["fixed_signal_plan"],
             "snapshots": snapshots,
             "motion_summary": motion_summary,
@@ -266,7 +325,12 @@ def list_corridors(config_path: str | Path, limit: int) -> None:
         )
 
 
-def _add_overhead_camera(rig: SensorRig, corridor: Any, cfg: dict[str, Any]) -> Any:
+def _add_overhead_camera(
+    rig: SensorRig,
+    corridor: Any,
+    cfg: dict[str, Any],
+    fixed_layout: dict[str, Any] | None = None,
+) -> Any:
     import carla
 
     camera_cfg = cfg["regional"]["bev_camera"]
@@ -274,19 +338,29 @@ def _add_overhead_camera(rig: SensorRig, corridor: Any, cfg: dict[str, Any]) -> 
     explicit = plan.get("layout")
     center = np.asarray(corridor.center, dtype=np.float64)
     camera_height = float(camera_cfg["height_m"])
-    if explicit is not None:
-        route = [w.transform.location for w in corridor.corridor_waypoints]
-        points = np.array([[p.x, p.y, p.z] for p in route] +
-                          [explicit["grid_center_world_xyz"], explicit["rsu_world_xyz"]])
-        low, high = points.min(axis=0), points.max(axis=0)
-        center = (low + high) * 0.5
-        # At yaw=0 with pitch=-90, screen width follows world Y.
+    if fixed_layout is not None:
+        # Frame the exact fixed-world ROI, not the older Ego corridor midpoint.
+        center = np.asarray(fixed_layout["center_world_xyz"], dtype=np.float64)
         aspect = float(camera_cfg["image_size_x"]) / float(camera_cfg["image_size_y"])
         half_fov_tan = math.tan(math.radians(float(camera_cfg["fov"])) * 0.5)
-        min_half_width = max(high[1] - low[1] + 80., (high[0] - low[0] + 80.) * aspect) / 2
-        camera_height = max(camera_height, min_half_width / half_fov_tan + (high[2] - center[2]))
-    forward = np.asarray(corridor.forward_xy, dtype=np.float64)
-    yaw = math.degrees(math.atan2(forward[1], forward[0]))
+        half_forward, half_right = np.asarray(fixed_layout["size_xy_m"], dtype=np.float64) / 2.0
+        min_half_width = max(2.0 * half_right + 40.0, (2.0 * half_forward + 40.0) * aspect) / 2.0
+        camera_height = max(camera_height, min_half_width / half_fov_tan + 5.0)
+        yaw = float(fixed_layout["yaw_deg"])
+    else:
+        if explicit is not None:
+            route = [w.transform.location for w in corridor.corridor_waypoints]
+            points = np.array([[p.x, p.y, p.z] for p in route] +
+                              [explicit["grid_center_world_xyz"], explicit["rsu_world_xyz"]])
+            low, high = points.min(axis=0), points.max(axis=0)
+            center = (low + high) * 0.5
+            # At yaw=0 with pitch=-90, screen width follows world Y.
+            aspect = float(camera_cfg["image_size_x"]) / float(camera_cfg["image_size_y"])
+            half_fov_tan = math.tan(math.radians(float(camera_cfg["fov"])) * 0.5)
+            min_half_width = max(high[1] - low[1] + 80., (high[0] - low[0] + 80.) * aspect) / 2
+            camera_height = max(camera_height, min_half_width / half_fov_tan + (high[2] - center[2]))
+        forward = np.asarray(corridor.forward_xy, dtype=np.float64)
+        yaw = math.degrees(math.atan2(forward[1], forward[0]))
     return rig.add_camera(
         "global_bev_rgb",
         carla.Transform(
