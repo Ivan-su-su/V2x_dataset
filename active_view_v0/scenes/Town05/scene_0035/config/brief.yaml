@@ -1,0 +1,43 @@
+scene_id: Town05/scene_0035
+family_id: town05_fixed_grid_dense
+variant: B_zone_emphasis
+seed: 3303
+duration_s: 60
+frame_interval_s: 0.1
+decision_interval_s: 1.0
+fixed_world_roi:
+  center_world_xyz: [-78.0, 0.0, 0.0]
+  bounds_xy_m: {x: [-228.0, 72.0], y: [-150.0, 150.0]}
+  size_xy_m: [300.0, 300.0]
+uav:
+  count: 1
+  initial_world_xyz: [-78.0, 0.0, 40.0]
+  initial_site: center
+  nominal_ground_range_m: 69.3
+rsus:
+  - {name: rsu_lidar, world_xyz: [-202.818, 12.376, 7.0]}
+  - {name: rsu2_lidar, world_xyz: [-201.019, -78.410, 7.055]}
+  - {name: rsu3_lidar, world_xyz: [41.795, -12.680, 7.0]}
+cavs:
+  regional_ego: {sensor: ego_lidar, junction_path: [396, 53, 1126, 1292]}
+  regional_car2: {sensor: cav2_lidar, junction_path: [396, 838, 562, 1722]}
+  regional_car3: {sensor: cav3_lidar, junction_path: [1292, 1574, 2086]}
+target_zones:
+  A: {junction_id: 838, arrival_window_s: [5, 18], vehicles: 12, approaches: 2, occluders: 2}
+  B: {junction_id: 1722, arrival_window_s: [22, 41], vehicles: 18, approaches: 2, occluders: 2}
+  C: {junction_id: 2086, arrival_window_s: [31, 50], vehicles: 12, approaches: 2, occluders: 2}
+blindspot_design:
+  mechanism: two moving HGVs per zone lead target-car platoons on the same directed approaches
+  occluder_start_distance_before_junction_m: {A: 15, B: 95, C: 140}
+  first_target_start_distance_before_junction_m: {A: 30, B: 110, C: 155}
+  ground_truth: HGV occluders are excluded from evaluation GT but retained in ground_actors for exact replay
+  quadrant_assignment: confirm_from_live_preview
+  intended_local_transitions: [A-B, B-C]
+density_gate:
+  target_count_per_frame: [30, 40]
+  median_target_count: [32, 40]
+  target_band_fraction_min: 0.8
+design_estimate:
+  estimated_mean_gt_per_frame_from_v1_occupancy_scaling: 34.4
+  caveat: planning estimate only; actual density and occlusion must be confirmed by CARLA preview and collection
+note: All vehicles use resolved live OpenDRIVE routes. No timed spawning, teleportation, synthetic visibility masks, or scripted GT changes.
