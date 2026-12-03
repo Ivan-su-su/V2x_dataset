@@ -239,7 +239,9 @@ def preview(config_path: str | Path, overwrite: bool = False) -> Path:
             "uav_grid": grid,
             "fixed_grid": fixed_layout,
             "zone_markers": junction_markers,
-            "grid_center_xyz": layout["grid_center_xyz"],
+            "grid_center_xyz": (
+                fixed_layout["center_world_xyz"] if fixed_grid_mode else layout["grid_center_xyz"]
+            ),
             "uav_service_region": ("explicit_fixed_world_frame" if "layout" in (regional.get("lane_traffic") or {})
                                    else "corridor_to_junction_2_fixed_world_frame"),
             "roi_mode": str(cfg["scoring"].get("roi_mode", "ego_moving")),
