@@ -109,26 +109,6 @@ def _spawn_route_candidates(
         candidates.append((-traveled, suffix))
     return candidates
 
-def _fixed_grid_spawn_order(vehicles: dict[str, dict]) -> list[str]:
-    """Spawn sensing agents and occluders first, then each platoon upstream-to-downstream."""
-    roles = list(vehicles)
-    non_targets = [role for role in roles if vehicles[role].get("group") != "side"]
-    occluders = [
-        role for role in roles
-        if vehicles[role].get("group") == "side" and role.startswith("regional_occluder_")
-    ]
-    targets = [
-        role for role in roles
-        if vehicles[role].get("group") == "side" and not role.startswith("regional_occluder_")
-    ]
-    targets.sort(key=lambda role: (
-        int(vehicles[role].get("junction_id", -1)),
-        int(vehicles[role].get("approach_index", 0)),
-        -float(vehicles[role].get("start_distance_before_first_junction_m", 0.0)),
-    ))
-    return [*non_targets, *occluders, *targets]
-
-
 def _fixed_grid_spawn_limits(
     role: str,
     spec: dict,
@@ -381,10 +361,7 @@ class RegionalIntersectionScenario:
             light.set_yellow_time(float(cycle["yellow"]))
             light.set_red_time(float(cycle["red"]))
         self.world.reset_all_traffic_lights()
-        fixed_grid_mode = self.cfg.get("collection", {}).get("mode") == "fixed_grid"
-        spawn_roles = _fixed_grid_spawn_order(plan["vehicles"]) if fixed_grid_mode else list(routes)
-        for role in spawn_roles:
-            route = routes[role]
+        for role, route in routes.items():
             spec = plan["vehicles"][role]
             if "junction_id" in spec:
                 crossing = [i for i, wp in enumerate(route)

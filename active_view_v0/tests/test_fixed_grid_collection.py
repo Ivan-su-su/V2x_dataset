@@ -16,7 +16,6 @@ from active_view_v0.lane_traffic import (
 )
 from active_view_v0.regional_scenario import (
     _fixed_grid_spawn_limits,
-    _fixed_grid_spawn_order,
     _spawn_route_candidates,
 )
 
@@ -517,44 +516,11 @@ def test_spawn_route_candidates_back_off_upstream_on_the_same_lane():
     ]
 
 
-def test_fixed_grid_spawns_each_platoon_upstream_to_downstream_after_occluders():
-    vehicles = {
-        "regional_ego": {"group": "ego"},
-        "regional_occluder_b_01": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 95.0,
-        },
-        "regional_target_b_01": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 110.0,
-        },
-        "regional_target_b_02": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 122.0,
-        },
-        "regional_target_b_05": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 158.0,
-        },
-        "regional_target_b_06": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 170.0,
-        },
-        "regional_target_b_07": {
-            "group": "side", "junction_id": 1722, "approach_index": 1,
-            "start_distance_before_first_junction_m": 110.0,
-        },
-    }
-
-    assert _fixed_grid_spawn_order(vehicles) == [
-        "regional_ego",
-        "regional_occluder_b_01",
-        "regional_target_b_06",
-        "regional_target_b_05",
-        "regional_target_b_02",
-        "regional_target_b_01",
-        "regional_target_b_07",
-    ]
+def test_dense_fixed_grid_scenes_allow_backoff_without_leaving_arrival_windows():
+    expected_offsets = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0]
+    for scene_number in ("0033", "0034", "0035", "0036", "0037"):
+        scene = resolve_scene(f"Town05/scene_{scene_number}", project=PROJECT)
+        assert scene.config["regional"]["lane_traffic"]["spawn_backoff_offsets_m"] == expected_offsets
 
 
 def test_fixed_grid_spawn_fallback_respects_platoon_window_and_route_reserve():
