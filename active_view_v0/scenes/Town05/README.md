@@ -177,7 +177,7 @@ done
 | 0036 | 12 | 12 | 18 | 42 | 6 | C 区密集 |
 | 0037 | 16 | 16 | 16 | 48 | 6 | 三区域高密度重叠 |
 
-目标车辆分布在两个有向 approach 上，按真实 OpenDRIVE 路线行驶，不使用 teleport 或运行中脚本生成。HGV 在同一 approach 的目标车队前方约 15 m，作为真实移动遮挡体；遮挡车角色加入 `scoring.ignore_roles`，只排除评价 GT，不会从地面轨迹记录中删除。
+目标车辆分布在两个有向 approach 上，同车道起点间隔按 12 m 设计，以避免 2 m waypoint 离散化后落到 9 m 生成间距门槛以下；车辆按真实 OpenDRIVE 路线行驶，不使用 teleport 或运行中脚本生成。HGV 在同一 approach 的目标车队前方约 15 m，作为真实移动遮挡体；遮挡车角色加入 `scoring.ignore_roles`，只排除评价 GT，不会从地面轨迹记录中删除。
 
 | 目标区 | Junction | 目标车速度 | 起点距路口 | 预计到达窗口 | HGV 起点距路口 |
 |---|---:|---:|---:|---:|---:|
@@ -196,6 +196,7 @@ done
 ```bash
 cd /mnt/disk_4/suyi/V2x_dataset_runtime/active_view_v0
 git pull --ff-only origin feat/open-loop-ground-replay
+export PYTHONPATH="$PWD/src:$PWD${PYTHONPATH:+:$PYTHONPATH}"
 
 export ACTIVEVIEW_DATA_ROOT=/mnt/disk_4/suyi/datasets/active_view_v1
 export ACTIVEVIEW_CARLA_HOST=127.0.0.1
