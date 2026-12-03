@@ -573,6 +573,11 @@ def test_fixed_grid_spawn_fallback_respects_platoon_window_and_route_reserve():
             "start_distance_before_first_junction_m": 158.0, "speed_mps": 5.0,
             "minimum_route_length_m": 420.0,
         },
+        "regional_target_c_01": {
+            "group": "side", "junction_id": 2086, "approach_index": 0,
+            "start_distance_before_first_junction_m": 155.0, "speed_mps": 5.0,
+            "minimum_route_length_m": 420.0,
+        },
         "regional_target_c_05": {
             "group": "side", "junction_id": 2086, "approach_index": 0,
             "start_distance_before_first_junction_m": 203.0, "speed_mps": 5.0,
