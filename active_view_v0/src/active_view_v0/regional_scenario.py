@@ -109,6 +109,61 @@ def _spawn_route_candidates(
         candidates.append((-traveled, suffix))
     return candidates
 
+def _fixed_grid_spawn_order(vehicles: dict[str, dict]) -> list[str]:
+    """Spawn sensing agents and occluders first, then each platoon upstream-to-downstream."""
+    roles = list(vehicles)
+    non_targets = [role for role in roles if vehicles[role].get("group") != "side"]
+    occluders = [
+        role for role in roles
+        if vehicles[role].get("group") == "side" and role.startswith("regional_occluder_")
+    ]
+    targets = [
+        role for role in roles
+        if vehicles[role].get("group") == "side" and not role.startswith("regional_occluder_")
+    ]
+    targets.sort(key=lambda role: (
+        int(vehicles[role].get("junction_id", -1)),
+        int(vehicles[role].get("approach_index", 0)),
+        -float(vehicles[role].get("start_distance_before_first_junction_m", 0.0)),
+    ))
+    return [*non_targets, *occluders, *targets]
+
+
+def _fixed_grid_spawn_limits(
+    role: str,
+    spec: dict,
+    vehicles: dict[str, dict],
+    duration_s: float,
+    forward_limit_m: float,
+    minimum_remaining_m: float,
+) -> tuple[float, float]:
+    """Keep fallback starts inside the planned arrival window and retain route reserve."""
+    if role.startswith("regional_occluder_"):
+        return 0.0, minimum_remaining_m
+
+    lane_key = (int(spec.get("junction_id", -1)), int(spec.get("approach_index", 0)))
+    lane_starts = [
+        float(other.get("start_distance_before_first_junction_m", 0.0))
+        for other_role, other in vehicles.items()
+        if other.get("group") == "side"
+        and not other_role.startswith("regional_occluder_")
+        and (int(other.get("junction_id", -1)), int(other.get("approach_index", 0))) == lane_key
+    ]
+    earliest_planned_start_m = min(lane_starts, default=float(
+        spec.get("start_distance_before_first_junction_m", 0.0)
+    ))
+    planned_start_m = float(spec.get("start_distance_before_first_junction_m", 0.0))
+    allowed_forward_m = max(0.0, planned_start_m - earliest_planned_start_m)
+    speed_mps = float(spec["speed_mps"])
+    # Passenger targets need to cover the 60 s clip plus a 60 m route reserve.
+    # This leaves 360 m for 5 m/s traffic, so the configured 48 m forward
+    # fallback is usable without shortening the route below the clip duration.
+    route_reserve_m = speed_mps * float(duration_s) + 60.0
+    return (
+        min(float(forward_limit_m), allowed_forward_m),
+        min(float(minimum_remaining_m), route_reserve_m),
+    )
+
 
 class RegionalIntersectionScenario:
     """Continuous, rule-following traffic across two connected junctions.
@@ -326,7 +381,10 @@ class RegionalIntersectionScenario:
             light.set_yellow_time(float(cycle["yellow"]))
             light.set_red_time(float(cycle["red"]))
         self.world.reset_all_traffic_lights()
-        for role, route in routes.items():
+        fixed_grid_mode = self.cfg.get("collection", {}).get("mode") == "fixed_grid"
+        spawn_roles = _fixed_grid_spawn_order(plan["vehicles"]) if fixed_grid_mode else list(routes)
+        for role in spawn_roles:
+            route = routes[role]
             spec = plan["vehicles"][role]
             if "junction_id" in spec:
                 crossing = [i for i, wp in enumerate(route)
@@ -345,6 +403,16 @@ class RegionalIntersectionScenario:
             )
             backoff_offsets = plan.get("spawn_backoff_offsets_m", [0.0]) if fixed_target else [0.0]
             forward_limit = float(plan.get("spawn_forward_limit_m", 0.0)) if fixed_target else 0.0
+            minimum_remaining = float(spec.get("minimum_route_length_m", 0.0)) if fixed_target else 0.0
+            if fixed_target:
+                forward_limit, minimum_remaining = _fixed_grid_spawn_limits(
+                    role,
+                    spec,
+                    plan["vehicles"],
+                    float(self.cfg["regional"]["duration_s"]),
+                    forward_limit,
+                    minimum_remaining,
+                )
             self._spawn_cav(
                 role,
                 route,
@@ -356,7 +424,7 @@ class RegionalIntersectionScenario:
                 spawn_backoff_offsets_m=backoff_offsets,
                 spawn_forward_limit_m=forward_limit,
                 spawn_required_junction=spec.get("junction_id") if fixed_target else None,
-                spawn_minimum_remaining_m=float(spec.get("minimum_route_length_m", 0.0)) if fixed_target else 0.0,
+                spawn_minimum_remaining_m=minimum_remaining,
             )
 
     @property
@@ -592,7 +660,9 @@ class RegionalIntersectionScenario:
         if actor is None:
             message = (
                 f"failed to spawn {role} ({blueprint.id}); "
-                f"no collision-free legal start among {len(route_candidates)} route candidates; "
+                f"no collision-free legal start among {len(route_candidates)} route candidates "
+                f"(forward_limit_m={spawn_forward_limit_m:g}, "
+                f"minimum_remaining_m={spawn_minimum_remaining_m:g}); "
                 f"attempts={attempted_positions}"
             )
             if required:

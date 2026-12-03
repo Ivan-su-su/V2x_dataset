@@ -14,7 +14,11 @@ from active_view_v0.lane_traffic import (
     route_junction_sequence,
     validate_lane_traffic,
 )
-from active_view_v0.regional_scenario import _spawn_route_candidates
+from active_view_v0.regional_scenario import (
+    _fixed_grid_spawn_limits,
+    _fixed_grid_spawn_order,
+    _spawn_route_candidates,
+)
 
 
 def _fixed_grid_config():
@@ -511,6 +515,111 @@ def test_spawn_route_candidates_back_off_upstream_on_the_same_lane():
     assert [route[0].transform.location.x for _, route in candidates] == [
         100.0, 98.0, 96.0, 94.0
     ]
+
+
+def test_fixed_grid_spawns_each_platoon_upstream_to_downstream_after_occluders():
+    vehicles = {
+        "regional_ego": {"group": "ego"},
+        "regional_occluder_b_01": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 95.0,
+        },
+        "regional_target_b_01": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 110.0,
+        },
+        "regional_target_b_02": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 122.0,
+        },
+        "regional_target_b_05": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 158.0,
+        },
+        "regional_target_b_06": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 170.0,
+        },
+        "regional_target_b_07": {
+            "group": "side", "junction_id": 1722, "approach_index": 1,
+            "start_distance_before_first_junction_m": 110.0,
+        },
+    }
+
+    assert _fixed_grid_spawn_order(vehicles) == [
+        "regional_ego",
+        "regional_occluder_b_01",
+        "regional_target_b_06",
+        "regional_target_b_05",
+        "regional_target_b_02",
+        "regional_target_b_01",
+        "regional_target_b_07",
+    ]
+
+
+def test_fixed_grid_spawn_fallback_respects_platoon_window_and_route_reserve():
+    vehicles = {
+        "regional_occluder_b_01": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 95.0, "speed_mps": 5.0,
+        },
+        "regional_target_b_01": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 110.0, "speed_mps": 5.0,
+            "minimum_route_length_m": 420.0,
+        },
+        "regional_target_b_05": {
+            "group": "side", "junction_id": 1722, "approach_index": 0,
+            "start_distance_before_first_junction_m": 158.0, "speed_mps": 5.0,
+            "minimum_route_length_m": 420.0,
+        },
+        "regional_target_c_05": {
+            "group": "side", "junction_id": 2086, "approach_index": 0,
+            "start_distance_before_first_junction_m": 203.0, "speed_mps": 5.0,
+            "minimum_route_length_m": 420.0,
+        },
+    }
+
+    assert _fixed_grid_spawn_limits(
+        "regional_target_b_01", vehicles["regional_target_b_01"], vehicles,
+        60.0, 48.0, 420.0,
+    ) == (0.0, 360.0)
+    assert _fixed_grid_spawn_limits(
+        "regional_target_b_05", vehicles["regional_target_b_05"], vehicles,
+        60.0, 48.0, 420.0,
+    ) == (48.0, 360.0)
+    assert _fixed_grid_spawn_limits(
+        "regional_target_c_05", vehicles["regional_target_c_05"], vehicles,
+        60.0, 48.0, 420.0,
+    ) == (48.0, 360.0)
+    assert _fixed_grid_spawn_limits(
+        "regional_occluder_b_01", vehicles["regional_occluder_b_01"], vehicles,
+        60.0, 48.0, 420.0,
+    ) == (0.0, 420.0)
+
+
+def test_fixed_grid_forward_fallback_is_available_without_shortening_the_clip_route():
+    route = [_SpawnWaypoint(index * 2.0) for index in range(211)]
+    route[80].is_junction = True
+    route[80].get_junction = lambda: type("Junction", (), {"id": 1722})()
+
+    candidates = _spawn_route_candidates(
+        route,
+        [0.0, 2.0, 4.0, 6.0],
+        forward_limit_m=48.0,
+        required_junction=1722,
+        minimum_remaining_m=360.0,
+    )
+    forward_offsets = [offset for offset, _ in candidates if offset < 0.0]
+
+    assert forward_offsets == [-float(value) for value in range(2, 49, 2)]
+    assert all(
+        sum(
+            float(left.transform.location.distance(right.transform.location))
+            for left, right in zip(candidate, candidate[1:])
+        ) >= 360.0
+        for offset, candidate in candidates if offset < 0.0
+    )
 
 
 def test_forward_spawn_candidates_work_at_a_road_end_without_predecessors():
