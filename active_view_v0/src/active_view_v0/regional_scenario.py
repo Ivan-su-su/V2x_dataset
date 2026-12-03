@@ -19,130 +19,6 @@ class VehicleRoute:
     path: list[Any]
     color: str
     waypoints: list[Any] | None = None
-    spawn_backoff_m: float = 0.0
-    spawn_forward_m: float = 0.0
-    spawn_height_offset_m: float = 0.25
-
-
-def _spawn_route_candidates(
-    route: list[Any],
-    offsets_m: list[float],
-    *,
-    forward_limit_m: float = 0.0,
-    required_junction: int | None = None,
-    minimum_remaining_m: float = 0.0,
-) -> list[tuple[float, list[Any]]]:
-    """Return original/upstream/forward starts; positive offsets mean upstream."""
-    if not route:
-        raise ValueError("cannot create spawn candidates from an empty route")
-    candidates: list[tuple[float, list[Any]]] = [(0.0, route)]
-    first = route[0]
-    first_yaw = float(first.transform.rotation.yaw)
-    first_lane = getattr(first, "lane_id", None)
-    seen = {
-        (
-            round(float(first.transform.location.x), 2),
-            round(float(first.transform.location.y), 2),
-            round(float(first.transform.location.z), 2),
-        )
-    }
-
-    for offset in offsets_m:
-        offset = float(offset)
-        if offset <= 0.0:
-            continue
-        try:
-            previous = first.previous(offset)
-        except (AttributeError, RuntimeError):
-            continue
-        ranked = []
-        for waypoint in previous:
-            if waypoint is None or bool(getattr(waypoint, "is_junction", False)):
-                continue
-            if (getattr(waypoint, "road_id", None) != getattr(first, "road_id", None)
-                    or getattr(waypoint, "lane_id", None) != first_lane):
-                continue
-            location = waypoint.transform.location
-            gap = float(location.distance(first.transform.location))
-            if gap < 0.5 or abs(gap - offset) > 3.0:
-                continue
-            yaw = float(waypoint.transform.rotation.yaw)
-            yaw_error = abs((yaw - first_yaw + 180.0) % 360.0 - 180.0)
-            if yaw_error > 15.0:
-                continue
-            key = (round(float(location.x), 2), round(float(location.y), 2), round(float(location.z), 2))
-            if key in seen:
-                continue
-            ranked.append((abs(gap - offset), yaw_error, key, waypoint))
-        for _, _, key, waypoint in sorted(ranked, key=lambda item: item[:3]):
-            seen.add(key)
-            candidates.append((offset, [waypoint, *route]))
-    # A road-end start may have no predecessor at all. Use the actual resolved
-    # forward path, not a straight-line XY displacement or another arbitrary lane.
-    # Never cut away the designated junction or spawn inside a junction.
-    distances = [0.0]
-    for left, right in zip(route, route[1:]):
-        distances.append(distances[-1] + float(
-            left.transform.location.distance(right.transform.location)
-        ))
-    for index, waypoint in enumerate(route[1:], 1):
-        traveled = distances[index]
-        if traveled > forward_limit_m or index == len(route) - 1:
-            break
-        if waypoint.is_junction:
-            if required_junction is None or int(waypoint.get_junction().id) == required_junction:
-                break
-            continue
-        suffix = route[index:]
-        remaining = distances[-1] - traveled
-        if remaining < minimum_remaining_m:
-            suffix = extend_route_straight(suffix, minimum_remaining_m - remaining + 2.0)
-            remaining = sum(float(a.transform.location.distance(b.transform.location))
-                            for a, b in zip(suffix, suffix[1:]))
-            if remaining < minimum_remaining_m:
-                continue
-        if required_junction is not None and not any(
-            wp.is_junction and int(wp.get_junction().id) == required_junction
-            for wp in suffix
-        ):
-            continue
-        candidates.append((-traveled, suffix))
-    return candidates
-
-def _fixed_grid_spawn_limits(
-    role: str,
-    spec: dict,
-    vehicles: dict[str, dict],
-    duration_s: float,
-    forward_limit_m: float,
-    minimum_remaining_m: float,
-) -> tuple[float, float]:
-    """Keep fallback starts inside the planned arrival window and retain route reserve."""
-    if role.startswith("regional_occluder_"):
-        return 0.0, minimum_remaining_m
-
-    lane_key = (int(spec.get("junction_id", -1)), int(spec.get("approach_index", 0)))
-    lane_starts = [
-        float(other.get("start_distance_before_first_junction_m", 0.0))
-        for other_role, other in vehicles.items()
-        if other.get("group") == "side"
-        and not other_role.startswith("regional_occluder_")
-        and (int(other.get("junction_id", -1)), int(other.get("approach_index", 0))) == lane_key
-    ]
-    earliest_planned_start_m = min(lane_starts, default=float(
-        spec.get("start_distance_before_first_junction_m", 0.0)
-    ))
-    planned_start_m = float(spec.get("start_distance_before_first_junction_m", 0.0))
-    allowed_forward_m = max(0.0, planned_start_m - earliest_planned_start_m)
-    speed_mps = float(spec["speed_mps"])
-    # Passenger targets need to cover the 60 s clip plus a 60 m route reserve.
-    # This leaves 360 m for 5 m/s traffic, so the configured 48 m forward
-    # fallback is usable without shortening the route below the clip duration.
-    route_reserve_m = speed_mps * float(duration_s) + 60.0
-    return (
-        min(float(forward_limit_m), allowed_forward_m),
-        min(float(minimum_remaining_m), route_reserve_m),
-    )
 
 
 class RegionalIntersectionScenario:
@@ -374,22 +250,6 @@ class RegionalIntersectionScenario:
                     raise ValueError(f"{role} does not leave its designated junction")
                 p = route[last_in_first_crossing + 1].transform.location
                 self._lane_crossings[role] = [float(p.x), float(p.y), float(p.z)]
-            fixed_grid_target = (
-                self.cfg.get("collection", {}).get("mode") == "fixed_grid"
-                and spec["group"] == "side"
-            )
-            backoff_offsets = plan.get("spawn_backoff_offsets_m", [0.0]) if fixed_grid_target else [0.0]
-            forward_limit = float(plan.get("spawn_forward_limit_m", 0.0)) if fixed_grid_target else 0.0
-            minimum_remaining = float(spec.get("minimum_route_length_m", 0.0)) if fixed_grid_target else 0.0
-            if fixed_grid_target:
-                forward_limit, minimum_remaining = _fixed_grid_spawn_limits(
-                    role,
-                    spec,
-                    plan["vehicles"],
-                    float(self.cfg["regional"]["duration_s"]),
-                    forward_limit,
-                    minimum_remaining,
-                )
             self._spawn_cav(
                 role,
                 route,
@@ -398,11 +258,6 @@ class RegionalIntersectionScenario:
                 desired_speed_mps=spec["speed_mps"],
                 blueprint_patterns=spec.get("blueprints"),
                 tm_path=traffic_manager_path(route),
-                spawn_backoff_offsets_m=backoff_offsets,
-                spawn_forward_limit_m=forward_limit,
-                spawn_required_junction=spec.get("junction_id") if fixed_grid_target else None,
-                spawn_minimum_remaining_m=minimum_remaining,
-                fixed_grid_target=fixed_grid_target,
             )
 
     @property
@@ -418,10 +273,7 @@ class RegionalIntersectionScenario:
                 role: {
                     "actor_id": int(item.actor.id),
                     "color": item.color,
-                    "spawn_backoff_m": float(item.spawn_backoff_m),
-                    "spawn_forward_m": float(item.spawn_forward_m),
-                    "spawn_height_offset_m": float(item.spawn_height_offset_m),
-                    "xyz": [[float(p.x), float(p.y), float(p.z)] for p in item.path],
+                            "xyz": [[float(p.x), float(p.y), float(p.z)] for p in item.path],
                     "junction_sequence": route_junction_sequence(item.waypoints or []),
                     "lane_segments": compress_route_segments(item.waypoints or []),
                     **({"junction_exit_xyz": self._lane_crossings[role]}
@@ -542,11 +394,6 @@ class RegionalIntersectionScenario:
         require_path: bool = False,
         desired_speed_mps: float | None = None,
         tm_path: list[Any] | None = None,
-        spawn_backoff_offsets_m: list[float] | None = None,
-        spawn_forward_limit_m: float = 0.0,
-        spawn_required_junction: int | None = None,
-        spawn_minimum_remaining_m: float = 0.0,
-        fixed_grid_target: bool = False,
     ) -> None:
         import carla
 
@@ -569,93 +416,27 @@ class RegionalIntersectionScenario:
             blueprint_patterns or patterns.get(role, self.ORDINARY_VEHICLE_PATTERNS)
         )
         self._set_role(blueprint, role)
-        route_candidates = _spawn_route_candidates(
-            route, spawn_backoff_offsets_m or [0.0],
-            forward_limit_m=spawn_forward_limit_m,
-            required_junction=spawn_required_junction,
-            minimum_remaining_m=spawn_minimum_remaining_m,
+        start = route[0].transform
+        transform = carla.Transform(
+            carla.Location(
+                x=float(start.location.x),
+                y=float(start.location.y),
+                z=float(start.location.z + 0.25),
+            ),
+            start.rotation,
         )
-        # Query existing actors once. Include the actors created in this setup:
-        # their handles are authoritative even before the first simulation tick.
-        existing = {int(item.id): item for item in self.actors}
-        if fixed_grid_target:
-            existing.update((int(item.id), item)
-                            for item in self.world.get_actors().filter("vehicle.*"))
-        # Separate following traffic on a lane. Adjacent legal lanes are
-        # allowed to carry cars side-by-side; CARLA checks their actual hulls.
-        occupied = []
-        if fixed_grid_target:
-            carla_map = self.world.get_map()
-            for item in existing.values():
-                location = item.get_location()
-                waypoint = carla_map.get_waypoint(location)
-                if waypoint is not None:
-                    occupied.append((item, location, (int(waypoint.road_id), int(waypoint.lane_id))))
-        attempted_positions = []
-        actor = None
-        spawn_shift_m = 0.0
-        spawn_height_offset_m = 0.25
-        for shift_m, candidate_route in route_candidates:
-            start = candidate_route[0].transform
-            blockers = [
-                str(other.attributes.get("role_name", "")) or str(other.id)
-                for other, location, lane in occupied
-                if lane == (int(candidate_route[0].road_id), int(candidate_route[0].lane_id))
-                and float(location.distance(start.location)) < 9.0
-            ]
-            details = {
-                "shift_m": round(shift_m, 2),
-                "xyz": [round(float(v), 3) for v in
-                        (start.location.x, start.location.y, start.location.z)],
-                "road_id": int(candidate_route[0].road_id),
-                "lane_id": int(candidate_route[0].lane_id),
-            }
-            if blockers:
-                attempted_positions.append({**details, "blocked_by": blockers})
-                continue
-            # The waypoint elevation is not a guarantee that a vehicle's
-            # collision hull clears the road mesh. Use a small lift, then let
-            # the normal warmup settle the vehicle under physics.
-            for lift in ((0.25, 0.6, 1.0) if fixed_grid_target else (0.25,)):
-                transform = carla.Transform(
-                    carla.Location(
-                        x=float(start.location.x),
-                        y=float(start.location.y),
-                        z=float(start.location.z + lift),
-                    ),
-                    start.rotation,
-                )
-                actor = self.world.try_spawn_actor(blueprint, transform)
-                attempted_positions.append({**details, "lift_m": lift, "spawned": actor is not None})
-                if actor is not None:
-                    route = candidate_route
-                    spawn_shift_m = float(shift_m)
-                    spawn_height_offset_m = lift
-                    break
-            if actor is not None:
-                break
-
+        actor = self.world.try_spawn_actor(blueprint, transform)
         if actor is None:
             message = (
-                f"failed to spawn {role} ({blueprint.id}); "
-                f"no collision-free legal start among {len(route_candidates)} route candidates "
-                f"(forward_limit_m={spawn_forward_limit_m:g}, "
-                f"minimum_remaining_m={spawn_minimum_remaining_m:g}); "
-                f"attempts={attempted_positions}"
+                f"failed to spawn {role} ({blueprint.id}) at "
+                f"xyz=({start.location.x:.3f}, {start.location.y:.3f}, "
+                f"{start.location.z:.3f}), road_id={route[0].road_id}, "
+                f"lane_id={route[0].lane_id}"
             )
             if required:
                 raise RuntimeError(message)
-            print(f"WARNING: {message}; continuing without this support vehicle")
+            print(f"WARNING: {message}; skipping optional support vehicle")
             return
-        if spawn_shift_m != 0.0 or spawn_height_offset_m != 0.25:
-            print(
-                f"Adjusted {role} spawn: upstream_shift={spawn_shift_m:.1f} m "
-                f"(negative means forward), lift={spawn_height_offset_m:.2f} m; "
-                f"road={route[0].road_id} lane={route[0].lane_id}"
-            )
-        if spawn_shift_m != 0.0 and tm_path is not None:
-            from .lane_traffic import traffic_manager_path
-            tm_path = traffic_manager_path(route)
         self.actors.append(actor)
         path = route_locations(route, spacing_m=2.0)
         actor.set_autopilot(True, int(self.cfg["carla"]["traffic_manager_port"]))
@@ -692,9 +473,6 @@ class RegionalIntersectionScenario:
             path=path,
             color=self.COLORS.get(role, "#64748b"),
             waypoints=route,
-            spawn_backoff_m=max(0.0, spawn_shift_m),
-            spawn_forward_m=max(0.0, -spawn_shift_m),
-            spawn_height_offset_m=spawn_height_offset_m,
         )
 
     def _configure_fixed_signal_plan(

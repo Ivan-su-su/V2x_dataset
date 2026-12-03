@@ -122,8 +122,6 @@ regional:
     red: 1.0
   support_vehicles: []
   lane_traffic:
-    spawn_backoff_offsets_m: [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0]
-    spawn_forward_limit_m: 48.0
     layout:
       grid_center_world_xyz: [-78.0, 0.0, 0.0]
       rsu_world_xyz: [-202.818, 12.376, 7.0]

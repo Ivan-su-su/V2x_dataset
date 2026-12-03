@@ -17,11 +17,7 @@ from active_view_v0.lane_traffic import (
     route_junction_sequence,
     validate_lane_traffic,
 )
-from active_view_v0.regional_scenario import (
-    RegionalIntersectionScenario,
-    _fixed_grid_spawn_limits,
-    _spawn_route_candidates,
-)
+from active_view_v0.regional_scenario import RegionalIntersectionScenario
 
 
 def _fixed_grid_config():
@@ -370,41 +366,31 @@ def _distance_to_first_junction(route):
     )
 
 
-def test_fixed_grid_spawn_checks_occupancy_even_when_forward_limit_is_zero(monkeypatch):
-    monkeypatch.setitem(sys.modules, "carla", SimpleNamespace())
+def test_fixed_grid_spawn_uses_only_the_configured_start(monkeypatch):
+    class _CarlaLocation:
+        def __init__(self, x, y, z):
+            self.x, self.y, self.z = float(x), float(y), float(z)
+
+    class _CarlaTransform:
+        def __init__(self, location, rotation):
+            self.location, self.rotation = location, rotation
+
+    monkeypatch.setitem(sys.modules, "carla", SimpleNamespace(
+        Location=_CarlaLocation,
+        Transform=_CarlaTransform,
+    ))
 
     start = _FakeWaypoint(0, road_id=10)
     end = _FakeWaypoint(1, road_id=10)
     start._next = [end]
     end._previous = [start]
 
-    existing_actor = SimpleNamespace(
-        id=99,
-        attributes={"role_name": "already_spawned"},
-        get_location=lambda: _FakeLocation(2.0),
-    )
-
-    class _OccupiedMap:
-        def get_waypoint(self, _location):
-            return SimpleNamespace(road_id=10, lane_id=-1)
-
-    class _ActorCollection:
-        def filter(self, pattern):
-            assert pattern == "vehicle.*"
-            return [existing_actor]
-
     class _World:
         def __init__(self):
-            self.spawn_calls = 0
+            self.spawn_calls = []
 
-        def get_actors(self):
-            return _ActorCollection()
-
-        def get_map(self):
-            return _OccupiedMap()
-
-        def try_spawn_actor(self, *_args):
-            self.spawn_calls += 1
+        def try_spawn_actor(self, blueprint, transform):
+            self.spawn_calls.append((blueprint, transform))
             return None
 
     world = _World()
@@ -414,18 +400,19 @@ def test_fixed_grid_spawn_checks_occupancy_even_when_forward_limit_is_zero(monke
     scenario.actors = []
     scenario.world = world
 
-    with pytest.raises(RuntimeError, match="no collision-free"):
+    with pytest.raises(RuntimeError, match="failed to spawn regional_target_a_01"):
         scenario._spawn_cav(
             "regional_target_a_01",
             [start, end],
             speed_difference=0.0,
-            spawn_backoff_offsets_m=[0.0],
-            spawn_forward_limit_m=0.0,
-            spawn_required_junction=838,
-            fixed_grid_target=True,
         )
 
-    assert world.spawn_calls == 0
+    assert len(world.spawn_calls) == 1
+    transform = world.spawn_calls[0][1]
+    assert transform.location.x == pytest.approx(start.transform.location.x)
+    assert transform.location.y == pytest.approx(start.transform.location.y)
+    assert transform.location.z == pytest.approx(start.transform.location.z + 0.25)
+
 
 def test_junction_route_resolver_follows_the_declared_order_and_exports_lane_segments():
     junction_ids = [None] * 5 + [396, None, 53, None, 1126, None, 1292] + [None] * 18
@@ -492,9 +479,9 @@ def test_junction_route_calibrates_start_on_resolved_path_and_keeps_minimum_leng
         left._next = [right]
         right._previous = [left]
 
-    entry = waypoints[5]
-    entry.previous = lambda distance: (
-        [waypoints[4]] if float(distance) <= 2.0 else [waypoints[0]]
+    approach_waypoint = waypoints[4]
+    approach_waypoint.previous = lambda distance: (
+        [waypoints[0]] if float(distance) <= 2.0 else []
     )
 
     route = resolve_junction_route(
@@ -513,19 +500,28 @@ def test_junction_route_calibrates_start_on_resolved_path_and_keeps_minimum_leng
     ) >= 50.0
 
 
-def test_junction_route_falls_back_when_preferred_approach_cannot_complete_chain():
+def test_junction_route_does_not_switch_from_the_selected_approach():
     blocked = _fake_approach_branch(10, [0.0, 2.0, 4.0, 6.0, 8.0])
     blocked[5]._next = []
     valid = _fake_approach_branch(20, [20.0, 22.0, 24.0, 26.0, 28.0])
+    carla_map = _FakeMap(blocked + valid)
+
+    with pytest.raises(RuntimeError, match="approach_index=0"):
+        resolve_junction_route(
+            carla_map,
+            [396, 53, 1126, 1292],
+            start_distance_before_first_junction_m=4.0,
+            minimum_route_length_m=30.0,
+            approach_index=0,
+        )
 
     route = resolve_junction_route(
-        _FakeMap(blocked + valid),
+        carla_map,
         [396, 53, 1126, 1292],
         start_distance_before_first_junction_m=4.0,
         minimum_route_length_m=30.0,
-        approach_index=0,
+        approach_index=1,
     )
-
     assert route[0].road_id == 20
     assert route_junction_sequence(route) == [396, 53, 1126, 1292]
     assert _distance_to_first_junction(route) == pytest.approx(4.0)
@@ -659,163 +655,6 @@ def test_fixed_grid_output_uses_the_shared_grid_60s_batch_layout(tmp_path, monke
 def test_fixed_grid_output_rejects_unsafe_batch_ids(tmp_path):
     with pytest.raises(ValueError, match="batch ID"):
         fixed_grid_output("Town05/scene_0028", "../escape", tmp_path)
-
-
-def test_lane_traffic_validates_deterministic_spawn_backoff_offsets():
-    regional = resolve_scene("Town05/scene_0028", project=PROJECT).config["regional"]
-    regional["lane_traffic"]["spawn_backoff_offsets_m"] = [0.0, 2.0, 4.0, 6.0]
-    validate_lane_traffic(regional)
-    regional["lane_traffic"]["spawn_backoff_offsets_m"] = [0.0, 4.0, 2.0]
-    with pytest.raises(ValueError, match="strictly increasing"):
-        validate_lane_traffic(regional)
-
-
-class _SpawnLocation:
-    def __init__(self, x):
-        self.x, self.y, self.z = float(x), 0.0, 0.0
-
-    def distance(self, other):
-        return abs(self.x - other.x)
-
-
-class _SpawnWaypoint:
-    def __init__(self, x, road_id=10, lane_id=-1, yaw=0.0, is_junction=False):
-        self.road_id = road_id
-        self.lane_id = lane_id
-        self.is_junction = is_junction
-        self.transform = type("Transform", (), {
-            "location": _SpawnLocation(x),
-            "rotation": type("Rotation", (), {"yaw": yaw})(),
-        })()
-
-    def previous(self, distance):
-        return [_SpawnWaypoint(self.transform.location.x - distance, self.road_id, self.lane_id)]
-
-
-def test_spawn_route_candidates_back_off_upstream_on_the_same_lane():
-    first = _SpawnWaypoint(100.0)
-    second = _SpawnWaypoint(110.0)
-    candidates = _spawn_route_candidates([first, second], [0.0, 2.0, 4.0, 6.0])
-    assert [offset for offset, _ in candidates] == [0.0, 2.0, 4.0, 6.0]
-    assert [route[0].transform.location.x for _, route in candidates] == [
-        100.0, 98.0, 96.0, 94.0
-    ]
-
-
-def test_dense_fixed_grid_scenes_allow_backoff_without_leaving_arrival_windows():
-    expected_offsets = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0]
-    arrival_windows = {"A": (4.0, 19.0), "B": (22.0, 42.0), "C": (31.0, 51.0)}
-    for scene_number in ("0033", "0034", "0035", "0036", "0037"):
-        scene = resolve_scene(f"Town05/scene_{scene_number}", project=PROJECT)
-        regional = scene.config["regional"]
-        assert regional["lane_traffic"]["spawn_backoff_offsets_m"] == expected_offsets
-        for role, spec in regional["lane_traffic"]["vehicles"].items():
-            if spec.get("group") != "side" or role.startswith("regional_occluder_"):
-                continue
-            earliest_s, latest_s = arrival_windows[spec["cohort"]]
-            speed_mps = float(spec["speed_mps"])
-            start_m = float(spec["start_distance_before_first_junction_m"])
-            assert start_m / speed_mps >= earliest_s
-            assert (start_m + max(expected_offsets)) / speed_mps <= latest_s
-
-
-def test_fixed_grid_spawn_fallback_respects_platoon_window_and_route_reserve():
-    vehicles = {
-        "regional_occluder_b_01": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 95.0, "speed_mps": 5.0,
-        },
-        "regional_target_b_01": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 110.0, "speed_mps": 5.0,
-            "minimum_route_length_m": 420.0,
-        },
-        "regional_target_b_05": {
-            "group": "side", "junction_id": 1722, "approach_index": 0,
-            "start_distance_before_first_junction_m": 158.0, "speed_mps": 5.0,
-            "minimum_route_length_m": 420.0,
-        },
-        "regional_target_c_01": {
-            "group": "side", "junction_id": 2086, "approach_index": 0,
-            "start_distance_before_first_junction_m": 155.0, "speed_mps": 5.0,
-            "minimum_route_length_m": 420.0,
-        },
-        "regional_target_c_05": {
-            "group": "side", "junction_id": 2086, "approach_index": 0,
-            "start_distance_before_first_junction_m": 203.0, "speed_mps": 5.0,
-            "minimum_route_length_m": 420.0,
-        },
-    }
-
-    assert _fixed_grid_spawn_limits(
-        "regional_target_b_01", vehicles["regional_target_b_01"], vehicles,
-        60.0, 48.0, 420.0,
-    ) == (0.0, 360.0)
-    assert _fixed_grid_spawn_limits(
-        "regional_target_b_05", vehicles["regional_target_b_05"], vehicles,
-        60.0, 48.0, 420.0,
-    ) == (48.0, 360.0)
-    assert _fixed_grid_spawn_limits(
-        "regional_target_c_05", vehicles["regional_target_c_05"], vehicles,
-        60.0, 48.0, 420.0,
-    ) == (48.0, 360.0)
-    assert _fixed_grid_spawn_limits(
-        "regional_occluder_b_01", vehicles["regional_occluder_b_01"], vehicles,
-        60.0, 48.0, 420.0,
-    ) == (0.0, 420.0)
-
-
-def test_fixed_grid_forward_fallback_is_available_without_shortening_the_clip_route():
-    route = [_SpawnWaypoint(index * 2.0) for index in range(211)]
-    route[80].is_junction = True
-    route[80].get_junction = lambda: type("Junction", (), {"id": 1722})()
-
-    candidates = _spawn_route_candidates(
-        route,
-        [0.0, 2.0, 4.0, 6.0],
-        forward_limit_m=48.0,
-        required_junction=1722,
-        minimum_remaining_m=360.0,
-    )
-    forward_offsets = [offset for offset, _ in candidates if offset < 0.0]
-
-    assert forward_offsets == [-float(value) for value in range(2, 49, 2)]
-    assert all(
-        sum(
-            float(left.transform.location.distance(right.transform.location))
-            for left, right in zip(candidate, candidate[1:])
-        ) >= 360.0
-        for offset, candidate in candidates if offset < 0.0
-    )
-
-
-def test_forward_spawn_candidates_work_at_a_road_end_without_predecessors():
-    route = [_SpawnWaypoint(x) for x in range(0, 61, 2)]
-    route[0].previous = lambda distance: []
-    route[20].is_junction = True
-    route[20].get_junction = lambda: type("Junction", (), {"id": 838})()
-    candidates = _spawn_route_candidates(
-        route, [0.0, 2.0, 4.0, 6.0],
-        forward_limit_m=48.0, required_junction=838,
-    )
-    assert candidates[0][0] == 0.0
-    assert candidates[1][0] == -2.0
-    assert candidates[-1][0] == -38.0
-    assert all(route[20] in candidate for _, candidate in candidates)
-    assert all(not candidate[0].is_junction for _, candidate in candidates)
-    assert candidates[-1][1][0].transform.location.x == 38.0
-
-
-def test_forward_spawn_candidates_respect_limit_and_route_length():
-    route = [_SpawnWaypoint(x) for x in range(0, 21, 2)]
-    route[0].previous = lambda distance: []
-    # A candidate that would shorten the route must extend its actual tail.
-    route[-1].next = lambda distance: []
-    candidates = _spawn_route_candidates(
-        route, [0.0], forward_limit_m=10.0, minimum_remaining_m=16.0,
-    )
-    assert [offset for offset, _ in candidates] == [0.0, -2.0, -4.0]
-
 
 
 def test_short_fixed_grid_smoke_does_not_require_legacy_ego_phase_windows():
