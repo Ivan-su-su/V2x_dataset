@@ -115,7 +115,7 @@ overrides:
           junction_id: 838
           cohort: A
           route_junctions: [838]
-          start_distance_before_first_junction_m: 66.0
+          start_distance_before_first_junction_m: 80.0
           minimum_route_length_m: 420.0
           approach_index: 0
           preferred_entry_yaw_deg: 0.0
@@ -125,7 +125,7 @@ overrides:
           junction_id: 838
           cohort: A
           route_junctions: [838]
-          start_distance_before_first_junction_m: 78.0
+          start_distance_before_first_junction_m: 92.0
           minimum_route_length_m: 420.0
           approach_index: 0
           preferred_entry_yaw_deg: 0.0
@@ -165,7 +165,7 @@ overrides:
           junction_id: 838
           cohort: A
           route_junctions: [838]
-          start_distance_before_first_junction_m: 66.0
+          start_distance_before_first_junction_m: 74.0
           minimum_route_length_m: 420.0
           approach_index: 1
           preferred_entry_yaw_deg: 0.0
@@ -175,7 +175,7 @@ overrides:
           junction_id: 838
           cohort: A
           route_junctions: [838]
-          start_distance_before_first_junction_m: 78.0
+          start_distance_before_first_junction_m: 86.0
           minimum_route_length_m: 420.0
           approach_index: 1
           preferred_entry_yaw_deg: 0.0
@@ -215,7 +215,7 @@ overrides:
           junction_id: 1722
           cohort: B
           route_junctions: [1722]
-          start_distance_before_first_junction_m: 146.0
+          start_distance_before_first_junction_m: 172.0
           minimum_route_length_m: 420.0
           approach_index: 0
           preferred_entry_yaw_deg: -90.0
@@ -225,7 +225,7 @@ overrides:
           junction_id: 1722
           cohort: B
           route_junctions: [1722]
-          start_distance_before_first_junction_m: 158.0
+          start_distance_before_first_junction_m: 184.0
           minimum_route_length_m: 420.0
           approach_index: 0
           preferred_entry_yaw_deg: -90.0
@@ -245,7 +245,7 @@ overrides:
           junction_id: 1722
           cohort: B
           route_junctions: [1722]
-          start_distance_before_first_junction_m: 122.0
+          start_distance_before_first_junction_m: 158.0
           minimum_route_length_m: 420.0
           approach_index: 1
           preferred_entry_yaw_deg: -90.0
@@ -255,7 +255,7 @@ overrides:
           junction_id: 1722
           cohort: B
           route_junctions: [1722]
-          start_distance_before_first_junction_m: 134.0
+          start_distance_before_first_junction_m: 170.0
           minimum_route_length_m: 420.0
           approach_index: 1
           preferred_entry_yaw_deg: -90.0
@@ -265,7 +265,7 @@ overrides:
           junction_id: 1722
           cohort: B
           route_junctions: [1722]
-          start_distance_before_first_junction_m: 146.0
+          start_distance_before_first_junction_m: 182.0
           minimum_route_length_m: 420.0
           approach_index: 1
           preferred_entry_yaw_deg: -90.0
@@ -275,7 +275,7 @@ overrides:
           junction_id: 1722
           cohort: B
           route_junctions: [1722]
-          start_distance_before_first_junction_m: 158.0
+          start_distance_before_first_junction_m: 194.0
           minimum_route_length_m: 420.0
           approach_index: 1
           preferred_entry_yaw_deg: -90.0
@@ -285,7 +285,7 @@ overrides:
           junction_id: 2086
           cohort: C
           route_junctions: [2086]
-          start_distance_before_first_junction_m: 155.0
+          start_distance_before_first_junction_m: 157.0
           minimum_route_length_m: 420.0
           approach_index: 0
           preferred_entry_yaw_deg: 0.0
