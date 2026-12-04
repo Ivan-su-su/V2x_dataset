@@ -612,7 +612,7 @@ def annotate_rgb_snapshot(
             continue
         visible_roles[label] = True
         u, v = uv
-        _rgb_marker(axis, u, v, label, ROLE_COLORS[role], marker="o", offset=(12, -18))
+        _rgb_marker(axis, u, v, label, _role_color(role), marker="o", offset=(12, -18))
 
     axis.text(
         18, 30, f"CARLA RGB  t={elapsed_s:.1f}s", color="white", fontsize=12,
