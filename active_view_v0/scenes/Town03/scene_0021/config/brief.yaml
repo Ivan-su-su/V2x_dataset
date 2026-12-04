@@ -68,8 +68,9 @@ traffic:
   total_moving_vehicle_actors_including_cavs: 38
   explicitly_spawned_parked_vehicles: 0
   nominal_roi_target_count_range: [31, 35]
-  nominal_target_counts_at_5s: [35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 33, 31]
-  nominal_opportunity_targets_at_5s:
+  sample_times_s: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
+  nominal_roi_target_counts_by_sample: [35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 35, 33, 31]
+  nominal_opportunity_targets_by_sample:
     cohort_A: [6, 10, 12, 11, 3, 0, 0, 0, 3, 5, 5, 5, 2]
     cohort_B: [1, 3, 3, 4, 6, 6, 4, 0, 0, 6, 7, 9, 8]
   opportunity_peak_targets:
