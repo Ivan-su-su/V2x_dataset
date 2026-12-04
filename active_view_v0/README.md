@@ -9,6 +9,148 @@
 
 ---
 
+# Fixed-grid collection mode：Town05 固定世界坐标区域采集
+
+在原有 Ego-centric 采集入口上增加 `collection.mode: fixed_grid`。旧配置没有该字段时仍走原来的 Ego-centric 流程；ActiveView_learning、Where2Comm 网络和 UAV LiDAR 配置均不改。
+
+Fixed-grid 复用 `RegionalIntersectionScenario`、`SensorRig`、同步 CARLA tick、点云保存、GT 序列化和完整 `ground_actors` 轨迹。场景只声明 junction chain，运行时由 CARLA 0.9.16 的真实 Town05 OpenDRIVE 地图解析成有向 waypoint 路线；解析出的精确 `[road_id, lane_id, s_start, s_end]` 保存到 `metadata.json -> scenario.routes.*.lane_segments`。
+
+## 固定区域与传感器
+
+- ROI 中心：`[-78.0, 0.0, 0.0]`，yaw `0°`
+- ROI 尺寸：`300 × 300 m`，世界坐标边界 `x ∈ [-228, 72]`、`y ∈ [-150, 150]`
+- UAV：1 架，初始位置 `[-78.0, 0.0, 40.0]`；继续使用 `town05_60s.yaml` 中原有 `uav_lidar` 配置
+- 地面协作 Agent：3 个 CAV + 3 个 RSU；所有 LiDAR 原始点云独立保存，不在采集端合并
+- 采集：60 秒、10 Hz、600 帧；UAV 决策间隔 1 秒
+
+三个 RSU 使用 Town05 已有场景中的真实世界坐标锚点：
+
+| Sensor | World XYZ (m) |
+|---|---|
+| `rsu_lidar` | `[-202.818, 12.376, 7.0]` |
+| `rsu2_lidar` | `[-201.019, -78.410, 7.055]` |
+| `rsu3_lidar` | `[41.795, -12.680, 7.0]` |
+
+五个 scene.yaml 共用 configs/town05_fixed_grid_base.yaml；每个场景文件只覆盖 A/B/C 目标车辆路线与 CARLA seed，公共 ROI、CAV、RSU、传感器和评价配置集中维护。
+
+## 五个场景
+
+所有场景共用固定 ROI、三条 CAV 路线和三处 RSU；通过改变 A/B/C 区目标车数量，构造均衡、单区域密集和三区域重叠五种交通分布。
+
+| Scene | A: J838 | B: J1722 | C: J2086 | 目标车总数 | 设计 |
+|---|---:|---:|---:|---:|---|
+| `0028` | 6 | 6 | 6 | 18 | 均衡三区域 |
+| `0029` | 8 | 5 | 5 | 18 | A 区密集 |
+| `0030` | 5 | 8 | 5 | 18 | B 区密集 |
+| `0031` | 5 | 5 | 8 | 18 | C 区密集 |
+| `0032` | 8 | 8 | 8 | 24 | 三区域高密度重叠 |
+
+固定目标区与到达时间窗：
+
+- A 区：Junction `838`，`6–15 s`
+- B 区：Junction `1722`，`22–39 s`
+- C 区：Junction `2086`，`31–55 s`
+
+三条感知 CAV 路线：
+
+- Ego：`396 → 53 → 1126 → 1292`，复用已有 Town05 `scene_0001` 中经过检查的路线子序列
+- CAV-1：`396 → 838 → 562 → 1722`
+- CAV-2：`1292 → 1574 → 2086`
+
+后两条为已确定的巡逻路线。每辆目标车以其所属 A/B/C junction 为目标，按对应到达时间窗计算上游起始距离；不同 `approach_index` 用于选择不同进口车道。五个场景的 CARLA seed 分别为 `2801–2805`。
+
+## 路线解析和验收口径
+
+配置中的 `route_junctions` 是有序路口约束，不是假定相邻 Junction ID 就代表道路连通。`resolve_junction_route()` 在实际 CARLA 地图上搜索连续的 Driving waypoints，必须按顺序经过声明的 Junction，并满足最小路线长度；找不到真实有向路线时直接报错，不会生成猜测的 road/lane ID。
+
+正式采集前运行 `scripts/check_fixed_grid_scenes.py`。该脚本不生成 Actor、不改变世界状态，检查五个场景能否在当前 Town05 地图解析出路线、路线经过的 Junction 顺序、传感器位置、600 帧/10 Hz 时钟和最小 9 m 初始车距，并导出精确 lane segments。
+
+初始 GT 密度验收沿用 Town05 已有验证口径：每帧 12–25 个评价目标，中位数 16–22，至少 80% 的帧落入目标数量区间。它是实采验收门槛，不是由配置车辆数推导出的保证；不通过时先检查 `dataset_health.json`、目标车实际到达/离开时间和区域内 GT 分布。
+
+## 服务器命令
+
+在运行 CARLA 0.9.16 的服务器上执行。先确保当前 CARLA world 已加载 Town05。
+
+### 1. 更新代码与环境
+
+```bash
+conda activate activeair-sim
+cd /mnt/disk_4/suyi/V2x_dataset_runtime/active_view_v0
+git fetch origin
+git checkout feat/open-loop-ground-replay
+git pull --ff-only origin feat/open-loop-ground-replay
+python -m pip install -e .
+export PYTHONPATH="$PWD/src:$PWD${PYTHONPATH:+:$PYTHONPATH}"
+export ACTIVEVIEW_DATA_ROOT=/mnt/disk_4/suyi/datasets/active_view_v1
+```
+
+### 2. 五场景 OpenDRIVE 路线预检
+
+```bash
+python scripts/check_fixed_grid_scenes.py \
+  --host 127.0.0.1 \
+  --port 2000 \
+  --output reports/fixed_grid_preflight.json
+```
+
+预检必须 `ok: true`，每个场景的 `spawn_gap_check_passed` 必须为 true。检查报告会列出每个角色实际解析到的 Junction 顺序和 `lane_segments`。若失败，先根据报告修正 `route_junctions` 或 `approach_index`，不要直接开始 60 秒采集。
+
+### 3. 五场景 10 秒采集冒烟测试
+
+```bash
+set -euo pipefail
+for n in 0028 0029 0030 0031 0032; do
+  python -m active_view_v0.regional_collector \
+    --scene "Town05/scene_${n}" \
+    --run-name smoke_10s \
+    --duration-s 10 \
+    --overwrite
+done
+```
+
+每个场景应生成 100 帧、7 路 LiDAR（3 CAV + 3 RSU + 1 UAV）。10 秒冒烟测试尚未覆盖 B/C 的完整到达时间窗，GT 密度门槛可能 warning；这里主要检查 Actor 生成、传感器回调、文件写入和帧数。
+
+### 4. 五场景正式 60 秒采集
+
+```bash
+set -euo pipefail
+for n in 0028 0029 0030 0031 0032; do
+  python -m active_view_v0.regional_collector \
+    --scene "Town05/scene_${n}" \
+    --run-name collect_001
+done
+```
+
+输出路径：`$ACTIVEVIEW_DATA_ROOT/Town05/scene_XXXX/fixed_grid/collect_001/`。每个场景包含 `metadata.json`、`effective_config.yaml`、`manifest.jsonl`、`collection_status.json`、`dataset_health.json` 和 600 个 `frames/XXXXXX/`。
+
+### 5. 五场景采集结果核验
+
+```bash
+python - <<'PY'
+import json, os
+from pathlib import Path
+
+root = Path(os.environ["ACTIVEVIEW_DATA_ROOT"])
+for n in ("0028", "0029", "0030", "0031", "0032"):
+    run = root / f"Town05/scene_{n}/fixed_grid/collect_001"
+    status = json.loads((run / "collection_status.json").read_text())
+    health = json.loads((run / "dataset_health.json").read_text())
+    metadata = json.loads((run / "metadata.json").read_text())
+    frames = sorted((run / "frames").glob("*/frame.json"))
+    assert status["status"] == "complete", (n, status)
+    assert status["keyframe_count"] == 600, (n, status)
+    assert status["sensor_count"] == 7, (n, status)
+    assert len(frames) == 600, (n, len(frames))
+    assert len(metadata["scenario"]["routes"]) >= 18, (n, len(metadata["scenario"]["routes"]))
+    print(n, "frames=600", "sensors=7",
+          "GT median=", health["median_target_count"],
+          "target-band fraction=", health["observed_target_band_fraction"],
+          "density_passed=", health["passed"])
+PY
+```
+
+只有五个场景均完成 600 帧、7 路传感器数据，且 GT 密度报告符合预设门槛，才进入后续 Where2Comm / ActiveView_learning 数据适配。此处不改学习代码。
+
 # ActiveView-v1.3：20 秒、10 Hz、双向动态车流
 
 主配置升级为 `configs/dense_dynamic_town03_20s.yaml`。v1.2 预览表明 Ego 在 10 秒

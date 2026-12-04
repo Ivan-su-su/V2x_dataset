@@ -31,11 +31,24 @@ def digest(data: Any) -> str:
 def data_root(value: Path | str | None = None) -> Path:
     selected = value if value is not None else os.environ.get("ACTIVEVIEW_DATA_ROOT")
     if selected is None:
-        return PROJECT.parent / "datasets"
+        return (PROJECT.parent.parent / "datasets" / "active_view_v1").resolve()
     path = Path(selected).expanduser()
     if not path.is_absolute():
         raise ValueError("data root must be an absolute path")
     return path.resolve()
+
+
+def fixed_grid_output(scene_id: str, batch_id: str, root: Path | str | None = None) -> dict[str, str]:
+    """Resolve a registered fixed-grid scene into the shared grid_60s batch layout."""
+    if not SCENE_ID.fullmatch(scene_id):
+        raise ValueError("scene ID must look like Town05/scene_0028")
+    if not RUN_ID.fullmatch(batch_id):
+        raise ValueError("batch ID must be a lowercase run ID (e.g. 20261202_220000)")
+    town, scene_name = scene_id.split("/")
+    return {
+        "root": str(data_root(root) / town / "grid_60s" / batch_id),
+        "run_name": scene_name,
+    }
 
 
 def run_directory(root: Path, scene_id: str, mode: str, run_id: str) -> Path:
@@ -56,8 +69,12 @@ def _overlay(base: dict, updates: dict, prefix: str = "") -> None:
         if isinstance(base[key], dict):
             if not isinstance(value, dict):
                 raise ValueError(f"{path} must be a mapping")
-            if path == "carla.weather.overrides":
-                base[key] = copy.deepcopy(value)  # validated by the legacy weather schema
+            if path == "regional.lane_traffic.vehicles":
+                if not isinstance(base[key], dict):
+                    raise ValueError("regional.lane_traffic.vehicles must be a mapping")
+                base[key].update(copy.deepcopy(value))
+            elif path in {"carla.weather.overrides", "regional.agent_sensors"}:
+                base[key] = copy.deepcopy(value)
             else:
                 _overlay(base[key], value, path)
         else:
@@ -113,7 +130,9 @@ def resolve_scene(scene_id: str, project: Path = PROJECT) -> DatasetScene:
     cfg = {key: value for key, value in load_config(baseline, validate=False).items()
            if key not in {"_config_path", "output", "recipe"}}
     overrides = raw.get("overrides", {})
-    if not isinstance(overrides, dict) or set(overrides) - {"regional", "scoring", "grid", "sensors", "oracle", "carla"}:
+    if not isinstance(overrides, dict) or set(overrides) - {
+        "regional", "scoring", "grid", "sensors", "oracle", "carla", "collection", "fixed_grid"
+    }:
         raise ValueError("invalid scene overrides")
     if "carla" in overrides and (
         not isinstance(overrides["carla"], dict)
@@ -133,8 +152,12 @@ def load_frozen_scene(path: str | Path) -> DatasetScene:
     source = Path(path).expanduser().resolve()
     contents = source.read_bytes()
     cfg = yaml.safe_load(contents)
-    if not isinstance(cfg, dict) or "dataset" not in cfg or "output" in cfg:
+    if not isinstance(cfg, dict) or "dataset" not in cfg:
         raise ValueError("pass an effective_config.yaml from activeview run, or use --scene")
+    # Collectors write the run's output location into effective_config.yaml.
+    # It is run metadata, not part of the frozen scene definition.
+    cfg.pop("output", None)
+    cfg.pop("_config_path", None)
     return _resolved(cfg, {source.name: hashlib.sha256(contents).hexdigest()})
 
 
