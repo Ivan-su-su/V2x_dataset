@@ -1,0 +1,3973 @@
+{
+  "schema_version": 1,
+  "scene_id": "Town04/scene_0024",
+  "status": "approved_layout_reconstructed_offline_geometry_only",
+  "map": "Town04",
+  "seed": 4241,
+  "family_id": "town04_patrol_v2_09",
+  "split_group": "town04_fixed_patrol_all_overlapping_rois",
+  "source": {
+    "public_opendrive": "https://github.com/javyduck/ChatScene/blob/main/Scenic/tests/formats/opendrive/maps/CARLA/Town04.xodr",
+    "blob_sha": "2269f503fb8bf9e54f32942d0ad0df9646917283",
+    "approved_layout": "ActiveView_Town01_Town04_ROI_revised_review.pdf",
+    "layout_reconstruction": "Frozen lane/station routes rebuilt from approved rounded XY starts and CAV 15-second samples; original exact background trajectories were not retained. Metrics recalculated.",
+    "server_asset_match": "pending"
+  },
+  "fixed_region": {
+    "center_world_xyz_m": [
+      150,
+      -225,
+      0
+    ],
+    "size_xy_m": [
+      300,
+      300
+    ],
+    "yaw_deg": 0
+  },
+  "clock": {
+    "warmup_s": 2,
+    "duration_s": 60,
+    "saved_frames": 600,
+    "sensor_interval_s": 0.1,
+    "decision_interval_s": 1
+  },
+  "agents": {
+    "uav": {
+      "initial_world_xyz_m": [
+        122,
+        -203,
+        40.039
+      ],
+      "speed_limit_mps": 15
+    },
+    "rsus": [
+      {
+        "name": "rsu_lidar",
+        "world_xyz": [
+          122,
+          -203,
+          7.039
+        ]
+      },
+      {
+        "name": "rsu2_lidar",
+        "world_xyz": [
+          235,
+          -115,
+          7.02
+        ]
+      },
+      {
+        "name": "rsu3_lidar",
+        "world_xyz": [
+          277,
+          -256,
+          7.004
+        ]
+      }
+    ],
+    "ground": [
+      {
+        "role": "regional_ego",
+        "group": "ego",
+        "cohort": null,
+        "heavy": false,
+        "start_world_xyz_m": [
+          129.785,
+          -201.07,
+          0.039
+        ],
+        "approved_rounded_start_xy_m": [
+          130,
+          -201
+        ],
+        "start_road_lane_station": [
+          52,
+          -1,
+          82.188
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 299.2,
+        "sample_world_xyz_m": [
+          [
+            129.785,
+            -201.07,
+            0.039
+          ],
+          [
+            127.608,
+            -178.864,
+            0.039
+          ],
+          [
+            147.23,
+            -169.819,
+            0.196
+          ],
+          [
+            169.23,
+            -169.693,
+            0.196
+          ],
+          [
+            191.229,
+            -169.568,
+            0.196
+          ],
+          [
+            202.498,
+            -187.4,
+            0.02
+          ],
+          [
+            203.003,
+            -209.395,
+            0.02
+          ],
+          [
+            203.507,
+            -231.389,
+            0.02
+          ],
+          [
+            204.012,
+            -253.383,
+            0.02
+          ],
+          [
+            204.517,
+            -275.377,
+            0.02
+          ],
+          [
+            205.021,
+            -297.371,
+            0.02
+          ],
+          [
+            205.526,
+            -319.366,
+            0.02
+          ],
+          [
+            206.031,
+            -341.36,
+            0.02
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1103,
+          1452,
+          916,
+          148,
+          255
+        ],
+        "designated_crossing_junction_id": null
+      },
+      {
+        "role": "regional_car2",
+        "group": "car2",
+        "cohort": null,
+        "heavy": false,
+        "start_world_xyz_m": [
+          234.97,
+          -119.198,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          235,
+          -119
+        ],
+        "start_road_lane_station": [
+          18,
+          -1,
+          60.375
+        ],
+        "nominal_speed_mps": 5,
+        "declared_sampled_segment_span_m": 336.599,
+        "sample_world_xyz_m": [
+          [
+            234.97,
+            -119.198,
+            0.02
+          ],
+          [
+            258.293,
+            -127.07,
+            0.02
+          ],
+          [
+            258.373,
+            -152.098,
+            0.02
+          ],
+          [
+            246.326,
+            -172.755,
+            0.196
+          ],
+          [
+            221.326,
+            -172.897,
+            0.196
+          ],
+          [
+            196.326,
+            -173.039,
+            0.196
+          ],
+          [
+            171.327,
+            -173.181,
+            0.196
+          ],
+          [
+            146.327,
+            -173.324,
+            0.196
+          ],
+          [
+            121.328,
+            -173.466,
+            0.196
+          ],
+          [
+            96.328,
+            -173.608,
+            0.196
+          ],
+          [
+            71.328,
+            -173.751,
+            0.196
+          ],
+          [
+            46.329,
+            -173.893,
+            0.196
+          ],
+          [
+            21.329,
+            -174.035,
+            0.196
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1008,
+          785,
+          1452,
+          1103,
+          1197,
+          890
+        ],
+        "designated_crossing_junction_id": null
+      },
+      {
+        "role": "regional_car3",
+        "group": "car2",
+        "cohort": null,
+        "heavy": false,
+        "start_world_xyz_m": [
+          277.03,
+          -249.859,
+          0.004
+        ],
+        "approved_rounded_start_xy_m": [
+          277,
+          -250
+        ],
+        "start_road_lane_station": [
+          26,
+          -1,
+          27.265
+        ],
+        "nominal_speed_mps": 5,
+        "declared_sampled_segment_span_m": 336.599,
+        "sample_world_xyz_m": [
+          [
+            277.03,
+            -249.859,
+            0.004
+          ],
+          [
+            255.177,
+            -239.384,
+            0.02
+          ],
+          [
+            255.064,
+            -214.253,
+            0.02
+          ],
+          [
+            254.987,
+            -189.253,
+            0.02
+          ],
+          [
+            245.925,
+            -172.757,
+            0.196
+          ],
+          [
+            220.925,
+            -172.899,
+            0.196
+          ],
+          [
+            202.321,
+            -179.684,
+            0.02
+          ],
+          [
+            202.894,
+            -204.678,
+            0.02
+          ],
+          [
+            203.468,
+            -229.671,
+            0.02
+          ],
+          [
+            212.842,
+            -245.917,
+            0.004
+          ],
+          [
+            237.842,
+            -246.089,
+            0.004
+          ],
+          [
+            262.841,
+            -246.262,
+            0.004
+          ],
+          [
+            287.84,
+            -246.434,
+            0.004
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          53,
+          785,
+          1452,
+          916,
+          335
+        ],
+        "designated_crossing_junction_id": null
+      }
+    ]
+  },
+  "traffic": {
+    "target_count": 36,
+    "total_moving_actors": 39,
+    "parked_actors": 0,
+    "moving_hgv": 2,
+    "background_initial_and_nominal_trajectories": [
+      {
+        "role": "regional_target_a_01",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          8.03,
+          -104.026,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          8,
+          -104
+        ],
+        "start_road_lane_station": [
+          48,
+          -2,
+          5.355
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 388.4,
+        "sample_world_xyz_m": [
+          [
+            8.03,
+            -104.026,
+            0
+          ],
+          [
+            7.916,
+            -133.025,
+            0
+          ],
+          [
+            7.803,
+            -162.025,
+            0
+          ],
+          [
+            7.689,
+            -191.025,
+            0
+          ],
+          [
+            7.576,
+            -220,
+            0
+          ],
+          [
+            10.019,
+            -247.27,
+            0
+          ],
+          [
+            17.331,
+            -273.654,
+            0
+          ],
+          [
+            29.273,
+            -298.291,
+            0
+          ],
+          [
+            45.455,
+            -320.376,
+            0
+          ],
+          [
+            65.348,
+            -339.187,
+            0
+          ],
+          [
+            88.303,
+            -354.11,
+            0
+          ],
+          [
+            113.569,
+            -364.657,
+            0
+          ],
+          [
+            140.32,
+            -370.484,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 890
+      },
+      {
+        "role": "regional_target_a_02",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          29.982,
+          -173.986,
+          0.196
+        ],
+        "approved_rounded_start_xy_m": [
+          30,
+          -174
+        ],
+        "start_road_lane_station": [
+          7,
+          1,
+          4.872
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250,
+        "sample_world_xyz_m": [
+          [
+            29.982,
+            -173.986,
+            0.196
+          ],
+          [
+            15.251,
+            -177.334,
+            0
+          ],
+          [
+            14.675,
+            -194.481,
+            0
+          ],
+          [
+            14.605,
+            -212.481,
+            0
+          ],
+          [
+            14.871,
+            -229.406,
+            0
+          ],
+          [
+            16.815,
+            -245.511,
+            0
+          ],
+          [
+            20.552,
+            -261.297,
+            0
+          ],
+          [
+            26.035,
+            -276.564,
+            0
+          ],
+          [
+            33.195,
+            -291.12,
+            0
+          ],
+          [
+            41.942,
+            -304.782,
+            0
+          ],
+          [
+            52.166,
+            -317.377,
+            0
+          ],
+          [
+            63.737,
+            -328.747,
+            0
+          ],
+          [
+            76.51,
+            -338.747,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 890
+      },
+      {
+        "role": "regional_target_a_03",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          7.701,
+          -187.974,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          8,
+          -188
+        ],
+        "start_road_lane_station": [
+          49,
+          -2,
+          4.774
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250.4,
+        "sample_world_xyz_m": [
+          [
+            7.701,
+            -187.974,
+            0
+          ],
+          [
+            7.63,
+            -205.974,
+            0
+          ],
+          [
+            7.617,
+            -223.733,
+            0
+          ],
+          [
+            8.971,
+            -240.687,
+            0
+          ],
+          [
+            12.217,
+            -257.383,
+            0
+          ],
+          [
+            17.314,
+            -273.609,
+            0
+          ],
+          [
+            24.198,
+            -289.162,
+            0
+          ],
+          [
+            32.782,
+            -303.845,
+            0
+          ],
+          [
+            42.958,
+            -317.473,
+            0
+          ],
+          [
+            54.598,
+            -329.874,
+            0
+          ],
+          [
+            67.555,
+            -340.892,
+            0
+          ],
+          [
+            81.665,
+            -350.388,
+            0
+          ],
+          [
+            96.751,
+            -358.242,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1159
+        ],
+        "designated_crossing_junction_id": 1159
+      },
+      {
+        "role": "regional_target_a_04",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          40.998,
+          -173.923,
+          0.196
+        ],
+        "approved_rounded_start_xy_m": [
+          41,
+          -174
+        ],
+        "start_road_lane_station": [
+          7,
+          1,
+          15.889
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 300.4,
+        "sample_world_xyz_m": [
+          [
+            40.998,
+            -173.923,
+            0.196
+          ],
+          [
+            19.294,
+            -174.113,
+            0.196
+          ],
+          [
+            14.687,
+            -191.464,
+            0
+          ],
+          [
+            14.601,
+            -213.464,
+            0
+          ],
+          [
+            15.228,
+            -233.885,
+            0
+          ],
+          [
+            18.458,
+            -253.441,
+            0
+          ],
+          [
+            24.335,
+            -272.372,
+            0
+          ],
+          [
+            32.748,
+            -290.32,
+            0
+          ],
+          [
+            43.538,
+            -306.947,
+            0
+          ],
+          [
+            56.502,
+            -321.941,
+            0
+          ],
+          [
+            71.397,
+            -335.02,
+            0
+          ],
+          [
+            87.942,
+            -345.936,
+            0
+          ],
+          [
+            105.826,
+            -354.485,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 890
+      },
+      {
+        "role": "regional_target_a_05",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          7.987,
+          -115.036,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          8,
+          -115
+        ],
+        "start_road_lane_station": [
+          48,
+          -2,
+          16.366
+        ],
+        "nominal_speed_mps": 5,
+        "declared_sampled_segment_span_m": 338.2,
+        "sample_world_xyz_m": [
+          [
+            7.987,
+            -115.036,
+            0
+          ],
+          [
+            7.889,
+            -140.036,
+            0
+          ],
+          [
+            7.791,
+            -165.036,
+            0
+          ],
+          [
+            7.693,
+            -190.036,
+            0
+          ],
+          [
+            7.595,
+            -215.036,
+            0
+          ],
+          [
+            8.734,
+            -238.871,
+            0
+          ],
+          [
+            13.466,
+            -262.002,
+            0
+          ],
+          [
+            21.734,
+            -284.118,
+            0
+          ],
+          [
+            33.34,
+            -304.68,
+            0
+          ],
+          [
+            47.999,
+            -323.188,
+            0
+          ],
+          [
+            65.357,
+            -339.194,
+            0
+          ],
+          [
+            84.991,
+            -352.308,
+            0
+          ],
+          [
+            106.424,
+            -362.211,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 890
+      },
+      {
+        "role": "regional_target_a_06",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          11.401,
+          -137.001,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          11,
+          -137
+        ],
+        "start_road_lane_station": [
+          48,
+          -3,
+          38.317
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 300.4,
+        "sample_world_xyz_m": [
+          [
+            11.401,
+            -137.001,
+            0
+          ],
+          [
+            11.315,
+            -159.001,
+            0
+          ],
+          [
+            11.228,
+            -181.001,
+            0
+          ],
+          [
+            11.142,
+            -203.001,
+            0
+          ],
+          [
+            11.141,
+            -224.586,
+            0
+          ],
+          [
+            13.138,
+            -244.79,
+            0
+          ],
+          [
+            17.88,
+            -264.53,
+            0
+          ],
+          [
+            25.28,
+            -283.435,
+            0
+          ],
+          [
+            35.199,
+            -301.15,
+            0
+          ],
+          [
+            47.448,
+            -317.34,
+            0
+          ],
+          [
+            61.798,
+            -331.701,
+            0
+          ],
+          [
+            77.979,
+            -343.963,
+            0
+          ],
+          [
+            95.686,
+            -353.894,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 890
+      },
+      {
+        "role": "regional_target_a_07",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          11.358,
+          -148.011,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          11,
+          -148
+        ],
+        "start_road_lane_station": [
+          48,
+          -3,
+          49.327
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 300.4,
+        "sample_world_xyz_m": [
+          [
+            11.358,
+            -148.011,
+            0
+          ],
+          [
+            11.271,
+            -170.011,
+            0
+          ],
+          [
+            11.185,
+            -192.011,
+            0
+          ],
+          [
+            11.099,
+            -214.01,
+            0
+          ],
+          [
+            11.794,
+            -234.732,
+            0
+          ],
+          [
+            15.172,
+            -254.75,
+            0
+          ],
+          [
+            21.259,
+            -274.119,
+            0
+          ],
+          [
+            29.94,
+            -292.471,
+            0
+          ],
+          [
+            41.051,
+            -309.463,
+            0
+          ],
+          [
+            54.383,
+            -324.773,
+            0
+          ],
+          [
+            69.686,
+            -338.115,
+            0
+          ],
+          [
+            86.67,
+            -349.237,
+            0
+          ],
+          [
+            105.018,
+            -357.929,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 890
+      },
+      {
+        "role": "regional_target_a_08",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          11.444,
+          -125.99,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          11,
+          -126
+        ],
+        "start_road_lane_station": [
+          48,
+          -3,
+          27.306
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 300.4,
+        "sample_world_xyz_m": [
+          [
+            11.444,
+            -125.99,
+            0
+          ],
+          [
+            11.358,
+            -147.99,
+            0
+          ],
+          [
+            11.271,
+            -169.99,
+            0
+          ],
+          [
+            11.185,
+            -191.99,
+            0
+          ],
+          [
+            11.099,
+            -213.989,
+            0
+          ],
+          [
+            11.792,
+            -234.712,
+            0
+          ],
+          [
+            15.168,
+            -254.732,
+            0
+          ],
+          [
+            21.252,
+            -274.1,
+            0
+          ],
+          [
+            29.93,
+            -292.454,
+            0
+          ],
+          [
+            41.039,
+            -309.447,
+            0
+          ],
+          [
+            54.37,
+            -324.76,
+            0
+          ],
+          [
+            69.67,
+            -338.104,
+            0
+          ],
+          [
+            86.654,
+            -349.227,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 890
+      },
+      {
+        "role": "regional_target_a_09",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          14.657,
+          -199.022,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          15,
+          -199
+        ],
+        "start_road_lane_station": [
+          49,
+          -4,
+          15.795
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250.4,
+        "sample_world_xyz_m": [
+          [
+            14.657,
+            -199.022,
+            0
+          ],
+          [
+            14.587,
+            -217.022,
+            0
+          ],
+          [
+            15.19,
+            -233.488,
+            0
+          ],
+          [
+            17.59,
+            -249.531,
+            0
+          ],
+          [
+            21.773,
+            -265.205,
+            0
+          ],
+          [
+            27.687,
+            -280.311,
+            0
+          ],
+          [
+            35.257,
+            -294.658,
+            0
+          ],
+          [
+            44.387,
+            -308.067,
+            0
+          ],
+          [
+            54.963,
+            -320.367,
+            0
+          ],
+          [
+            66.852,
+            -331.404,
+            0
+          ],
+          [
+            79.903,
+            -341.039,
+            0
+          ],
+          [
+            93.952,
+            -349.149,
+            0
+          ],
+          [
+            108.821,
+            -355.634,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1159
+        ],
+        "designated_crossing_junction_id": 1159
+      },
+      {
+        "role": "regional_target_c_10",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          93.995,
+          -283.944,
+          0.034
+        ],
+        "approved_rounded_start_xy_m": [
+          94,
+          -284
+        ],
+        "start_road_lane_station": [
+          51,
+          -1,
+          103.576
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250,
+        "sample_world_xyz_m": [
+          [
+            93.995,
+            -283.944,
+            0.034
+          ],
+          [
+            81.896,
+            -270.249,
+            0.034
+          ],
+          [
+            72.142,
+            -254.816,
+            0.034
+          ],
+          [
+            64.929,
+            -238.044,
+            0.034
+          ],
+          [
+            60.438,
+            -220.349,
+            0.034
+          ],
+          [
+            58.778,
+            -202.168,
+            0.034
+          ],
+          [
+            58.665,
+            -184.157,
+            0.034
+          ],
+          [
+            69.045,
+            -170.264,
+            0.196
+          ],
+          [
+            87.044,
+            -170.161,
+            0.196
+          ],
+          [
+            105.044,
+            -170.059,
+            0.196
+          ],
+          [
+            123.233,
+            -170.01,
+            0.107
+          ],
+          [
+            131.435,
+            -186.444,
+            0.039
+          ],
+          [
+            134.162,
+            -203.71,
+            0.039
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1197,
+          1103
+        ],
+        "designated_crossing_junction_id": 1197
+      },
+      {
+        "role": "regional_target_a_11",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          37.545,
+          -298.336,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          38,
+          -298
+        ],
+        "start_road_lane_station": [
+          50,
+          -4,
+          15.889
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250,
+        "sample_world_xyz_m": [
+          [
+            37.545,
+            -298.336,
+            0
+          ],
+          [
+            47.074,
+            -311.464,
+            0
+          ],
+          [
+            58.014,
+            -323.442,
+            0
+          ],
+          [
+            70.228,
+            -334.118,
+            0
+          ],
+          [
+            83.562,
+            -343.357,
+            0
+          ],
+          [
+            97.848,
+            -351.043,
+            0
+          ],
+          [
+            112.905,
+            -357.079,
+            0
+          ],
+          [
+            128.544,
+            -361.389,
+            0
+          ],
+          [
+            144.567,
+            -363.919,
+            0
+          ],
+          [
+            160.825,
+            -364.636,
+            0
+          ],
+          [
+            178.825,
+            -364.479,
+            0
+          ],
+          [
+            196.844,
+            -364.339,
+            0
+          ],
+          [
+            202.802,
+            -353.241,
+            0.02
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          255
+        ],
+        "designated_crossing_junction_id": 255
+      },
+      {
+        "role": "regional_target_a_12",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          47.083,
+          -316.919,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          47,
+          -317
+        ],
+        "start_road_lane_station": [
+          50,
+          -3,
+          38.473
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250,
+        "sample_world_xyz_m": [
+          [
+            47.083,
+            -316.919,
+            0
+          ],
+          [
+            58.634,
+            -328.861,
+            0
+          ],
+          [
+            71.452,
+            -339.433,
+            0
+          ],
+          [
+            85.374,
+            -348.501,
+            0
+          ],
+          [
+            100.225,
+            -355.952,
+            0
+          ],
+          [
+            115.818,
+            -361.69,
+            0
+          ],
+          [
+            131.955,
+            -365.645,
+            0
+          ],
+          [
+            148.434,
+            -367.765,
+            0
+          ],
+          [
+            165.44,
+            -368.096,
+            0
+          ],
+          [
+            183.454,
+            -367.94,
+            0
+          ],
+          [
+            201.454,
+            -367.804,
+            0
+          ],
+          [
+            219.453,
+            -367.669,
+            0
+          ],
+          [
+            237.608,
+            -367.673,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          255
+        ],
+        "designated_crossing_junction_id": 255
+      },
+      {
+        "role": "regional_target_a_13",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          144.028,
+          -363.863,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          144,
+          -364
+        ],
+        "start_road_lane_station": [
+          50,
+          -4,
+          159.288
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.201,
+        "sample_world_xyz_m": [
+          [
+            144.028,
+            -363.863,
+            0
+          ],
+          [
+            171.224,
+            -364.545,
+            0
+          ],
+          [
+            199.757,
+            -364.181,
+            0
+          ],
+          [
+            202.472,
+            -338.846,
+            0.02
+          ],
+          [
+            201.807,
+            -309.853,
+            0.02
+          ],
+          [
+            201.142,
+            -280.861,
+            0.02
+          ],
+          [
+            199.906,
+            -252.652,
+            0.02
+          ],
+          [
+            174.319,
+            -246.246,
+            0.039
+          ],
+          [
+            148.412,
+            -232.045,
+            0.039
+          ],
+          [
+            131.796,
+            -207.603,
+            0.039
+          ],
+          [
+            127.546,
+            -178.75,
+            0.039
+          ],
+          [
+            103.682,
+            -173.566,
+            0.196
+          ],
+          [
+            74.682,
+            -173.732,
+            0.196
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          255,
+          148,
+          916,
+          1103,
+          1197
+        ],
+        "designated_crossing_junction_id": 255
+      },
+      {
+        "role": "regional_target_a_14",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          164.99,
+          -364.6,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          165,
+          -365
+        ],
+        "start_road_lane_station": [
+          42,
+          -4,
+          4.679
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.4,
+        "sample_world_xyz_m": [
+          [
+            164.99,
+            -364.6,
+            0
+          ],
+          [
+            194.01,
+            -364.36,
+            0
+          ],
+          [
+            202.615,
+            -345.077,
+            0.02
+          ],
+          [
+            201.95,
+            -316.085,
+            0.02
+          ],
+          [
+            201.285,
+            -287.092,
+            0.02
+          ],
+          [
+            200.619,
+            -258.1,
+            0.02
+          ],
+          [
+            180.568,
+            -247.649,
+            0.039
+          ],
+          [
+            153.381,
+            -236.085,
+            0.039
+          ],
+          [
+            134.331,
+            -213.494,
+            0.039
+          ],
+          [
+            127.859,
+            -184.747,
+            0.039
+          ],
+          [
+            148.352,
+            -169.812,
+            0.196
+          ],
+          [
+            177.352,
+            -169.647,
+            0.196
+          ],
+          [
+            202.34,
+            -180.524,
+            0.02
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          255,
+          148,
+          916,
+          1103,
+          1452
+        ],
+        "designated_crossing_junction_id": 255
+      },
+      {
+        "role": "regional_target_b_15",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          102.109,
+          -290.86,
+          0.034
+        ],
+        "approved_rounded_start_xy_m": [
+          102,
+          -291
+        ],
+        "start_road_lane_station": [
+          51,
+          -1,
+          93.097
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 388.2,
+        "sample_world_xyz_m": [
+          [
+            102.109,
+            -290.86,
+            0.034
+          ],
+          [
+            81.58,
+            -269.824,
+            0.034
+          ],
+          [
+            67.22,
+            -244.21,
+            0.034
+          ],
+          [
+            59.752,
+            -215.81,
+            0.034
+          ],
+          [
+            58.68,
+            -186.636,
+            0.034
+          ],
+          [
+            43.334,
+            -173.91,
+            0.196
+          ],
+          [
+            16.262,
+            -175.9,
+            0.021
+          ],
+          [
+            14.641,
+            -203.129,
+            0
+          ],
+          [
+            14.974,
+            -230.888,
+            0
+          ],
+          [
+            19.256,
+            -256.648,
+            0
+          ],
+          [
+            28.105,
+            -281.216,
+            0
+          ],
+          [
+            41.233,
+            -303.791,
+            0
+          ],
+          [
+            58.209,
+            -323.633,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1197,
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 1197
+      },
+      {
+        "role": "regional_target_c_16",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          201.421,
+          -293.02,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          201,
+          -293
+        ],
+        "start_road_lane_station": [
+          16,
+          -1,
+          5.452
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.601,
+        "sample_world_xyz_m": [
+          [
+            201.421,
+            -293.02,
+            0.02
+          ],
+          [
+            200.755,
+            -264.027,
+            0.02
+          ],
+          [
+            186.613,
+            -248.404,
+            0.039
+          ],
+          [
+            158.457,
+            -239.453,
+            0.039
+          ],
+          [
+            137.3,
+            -218.823,
+            0.039
+          ],
+          [
+            128.142,
+            -190.72,
+            0.039
+          ],
+          [
+            115.843,
+            -173.497,
+            0.196
+          ],
+          [
+            86.844,
+            -173.662,
+            0.196
+          ],
+          [
+            57.844,
+            -173.827,
+            0.196
+          ],
+          [
+            28.845,
+            -173.992,
+            0.196
+          ],
+          [
+            14.698,
+            -188.618,
+            0
+          ],
+          [
+            14.585,
+            -217.618,
+            0
+          ],
+          [
+            16.53,
+            -243.855,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          916,
+          1103,
+          1197,
+          890
+        ],
+        "designated_crossing_junction_id": 916
+      },
+      {
+        "role": "regional_target_c_17",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          201.168,
+          -281.992,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          201,
+          -282
+        ],
+        "start_road_lane_station": [
+          16,
+          -1,
+          16.482
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 299.599,
+        "sample_world_xyz_m": [
+          [
+            201.168,
+            -281.992,
+            0.02
+          ],
+          [
+            200.663,
+            -259.998,
+            0.02
+          ],
+          [
+            215.556,
+            -245.936,
+            0.004
+          ],
+          [
+            237.555,
+            -246.087,
+            0.004
+          ],
+          [
+            258.338,
+            -254.075,
+            0.02
+          ],
+          [
+            258.757,
+            -276.509,
+            0.02
+          ],
+          [
+            258.824,
+            -298.509,
+            0.02
+          ],
+          [
+            243.411,
+            -311.05,
+            0.004
+          ],
+          [
+            221.412,
+            -311.276,
+            0.004
+          ],
+          [
+            199.363,
+            -311.211,
+            0.034
+          ],
+          [
+            177.402,
+            -311.214,
+            0.034
+          ],
+          [
+            155.278,
+            -310.995,
+            0.034
+          ],
+          [
+            133.31,
+            -306.895,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          916,
+          53,
+          278,
+          148
+        ],
+        "designated_crossing_junction_id": 916
+      },
+      {
+        "role": "regional_target_b_18",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          258.814,
+          -295.026,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          259,
+          -295
+        ],
+        "start_road_lane_station": [
+          30,
+          -1,
+          37.968
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250,
+        "sample_world_xyz_m": [
+          [
+            258.814,
+            -295.026,
+            0.02
+          ],
+          [
+            250.894,
+            -310.973,
+            0.004
+          ],
+          [
+            232.894,
+            -311.158,
+            0.004
+          ],
+          [
+            214.895,
+            -311.343,
+            0.004
+          ],
+          [
+            196.867,
+            -311.177,
+            0.034
+          ],
+          [
+            178.885,
+            -311.211,
+            0.034
+          ],
+          [
+            160.853,
+            -311.239,
+            0.034
+          ],
+          [
+            142.663,
+            -309.27,
+            0.034
+          ],
+          [
+            125.142,
+            -303.998,
+            0.034
+          ],
+          [
+            108.885,
+            -295.602,
+            0.034
+          ],
+          [
+            94.444,
+            -284.367,
+            0.034
+          ],
+          [
+            82.266,
+            -270.741,
+            0.034
+          ],
+          [
+            72.43,
+            -255.36,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          278,
+          148
+        ],
+        "designated_crossing_junction_id": 278
+      },
+      {
+        "role": "regional_target_a_19",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          7.614,
+          -210.015,
+          0
+        ],
+        "approved_rounded_start_xy_m": [
+          8,
+          -210
+        ],
+        "start_road_lane_station": [
+          49,
+          -2,
+          26.816
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250.4,
+        "sample_world_xyz_m": [
+          [
+            7.614,
+            -210.015,
+            0
+          ],
+          [
+            7.755,
+            -227.552,
+            0
+          ],
+          [
+            9.536,
+            -244.467,
+            0
+          ],
+          [
+            13.202,
+            -261.075,
+            0
+          ],
+          [
+            18.707,
+            -277.167,
+            0
+          ],
+          [
+            25.981,
+            -292.541,
+            0
+          ],
+          [
+            34.933,
+            -307.003,
+            0
+          ],
+          [
+            45.45,
+            -320.37,
+            0
+          ],
+          [
+            57.398,
+            -332.473,
+            0
+          ],
+          [
+            70.629,
+            -343.161,
+            0
+          ],
+          [
+            84.974,
+            -352.298,
+            0
+          ],
+          [
+            100.253,
+            -359.77,
+            0
+          ],
+          [
+            116.274,
+            -365.481,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1159
+        ],
+        "designated_crossing_junction_id": 1159
+      },
+      {
+        "role": "regional_target_b_20",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          136.636,
+          -210.182,
+          0.039
+        ],
+        "approved_rounded_start_xy_m": [
+          137,
+          -210
+        ],
+        "start_road_lane_station": [
+          52,
+          1,
+          71.319
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 388.199,
+        "sample_world_xyz_m": [
+          [
+            136.636,
+            -210.182,
+            0.039
+          ],
+          [
+            153.896,
+            -232.083,
+            0.039
+          ],
+          [
+            179.246,
+            -243.837,
+            0.039
+          ],
+          [
+            204.073,
+            -256.043,
+            0.02
+          ],
+          [
+            204.738,
+            -285.035,
+            0.02
+          ],
+          [
+            194.736,
+            -311.171,
+            0.034
+          ],
+          [
+            165.736,
+            -311.243,
+            0.034
+          ],
+          [
+            136.572,
+            -307.833,
+            0.034
+          ],
+          [
+            109.617,
+            -296.065,
+            0.034
+          ],
+          [
+            87.291,
+            -276.927,
+            0.034
+          ],
+          [
+            70.964,
+            -252.519,
+            0.034
+          ],
+          [
+            61.289,
+            -224.793,
+            0.034
+          ],
+          [
+            58.735,
+            -195.615,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          916,
+          148,
+          1197
+        ],
+        "designated_crossing_junction_id": 916
+      },
+      {
+        "role": "regional_target_b_21",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          154.896,
+          -237.163,
+          0.039
+        ],
+        "approved_rounded_start_xy_m": [
+          155,
+          -237
+        ],
+        "start_road_lane_station": [
+          52,
+          -1,
+          38.502
+        ],
+        "nominal_speed_mps": 5,
+        "declared_sampled_segment_span_m": 338.201,
+        "sample_world_xyz_m": [
+          [
+            154.896,
+            -237.163,
+            0.039
+          ],
+          [
+            137.234,
+            -218.717,
+            0.039
+          ],
+          [
+            128.559,
+            -194.691,
+            0.039
+          ],
+          [
+            123.183,
+            -173.716,
+            0.122
+          ],
+          [
+            98.723,
+            -173.595,
+            0.196
+          ],
+          [
+            73.723,
+            -173.737,
+            0.196
+          ],
+          [
+            62.179,
+            -186.494,
+            0.034
+          ],
+          [
+            62.768,
+            -211.324,
+            0.034
+          ],
+          [
+            67.734,
+            -235.384,
+            0.034
+          ],
+          [
+            77.806,
+            -257.793,
+            0.034
+          ],
+          [
+            92.5,
+            -277.476,
+            0.034
+          ],
+          [
+            111.394,
+            -293.048,
+            0.034
+          ],
+          [
+            133.617,
+            -303.325,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1103,
+          1197
+        ],
+        "designated_crossing_junction_id": 1103
+      },
+      {
+        "role": "regional_target_a_22",
+        "group": "side",
+        "cohort": "A",
+        "heavy": false,
+        "start_world_xyz_m": [
+          186.976,
+          -244.921,
+          0.039
+        ],
+        "approved_rounded_start_xy_m": [
+          187,
+          -245
+        ],
+        "start_road_lane_station": [
+          52,
+          1,
+          5.284
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 300.199,
+        "sample_world_xyz_m": [
+          [
+            186.976,
+            -244.921,
+            0.039
+          ],
+          [
+            204.097,
+            -257.078,
+            0.02
+          ],
+          [
+            204.601,
+            -279.072,
+            0.02
+          ],
+          [
+            204.895,
+            -301.368,
+            0.02
+          ],
+          [
+            185.701,
+            -311.194,
+            0.034
+          ],
+          [
+            163.701,
+            -311.249,
+            0.034
+          ],
+          [
+            141.483,
+            -309.023,
+            0.034
+          ],
+          [
+            120.305,
+            -301.889,
+            0.034
+          ],
+          [
+            101.258,
+            -290.203,
+            0.034
+          ],
+          [
+            85.298,
+            -274.577,
+            0.034
+          ],
+          [
+            72.823,
+            -256.09,
+            0.034
+          ],
+          [
+            64.116,
+            -235.557,
+            0.034
+          ],
+          [
+            59.499,
+            -213.738,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          916,
+          148
+        ],
+        "designated_crossing_junction_id": 916
+      },
+      {
+        "role": "regional_target_c_23",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          202.788,
+          -200.045,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          203,
+          -200
+        ],
+        "start_road_lane_station": [
+          17,
+          1,
+          37.481
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.999,
+        "sample_world_xyz_m": [
+          [
+            202.788,
+            -200.045,
+            0.02
+          ],
+          [
+            203.453,
+            -229.037,
+            0.02
+          ],
+          [
+            204.119,
+            -258.03,
+            0.02
+          ],
+          [
+            204.784,
+            -287.022,
+            0.02
+          ],
+          [
+            192.749,
+            -311.176,
+            0.034
+          ],
+          [
+            163.749,
+            -311.248,
+            0.034
+          ],
+          [
+            134.624,
+            -307.287,
+            0.034
+          ],
+          [
+            107.915,
+            -294.973,
+            0.034
+          ],
+          [
+            85.979,
+            -275.394,
+            0.034
+          ],
+          [
+            70.079,
+            -250.706,
+            0.034
+          ],
+          [
+            60.888,
+            -222.816,
+            0.034
+          ],
+          [
+            58.723,
+            -193.627,
+            0.034
+          ],
+          [
+            50.325,
+            -173.87,
+            0.196
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          916,
+          148,
+          1197
+        ],
+        "designated_crossing_junction_id": 916
+      },
+      {
+        "role": "regional_occluder_b_24",
+        "group": "side",
+        "cohort": "B",
+        "heavy": true,
+        "start_world_xyz_m": [
+          219.985,
+          -245.967,
+          0.004
+        ],
+        "approved_rounded_start_xy_m": [
+          220,
+          -246
+        ],
+        "start_road_lane_station": [
+          27,
+          1,
+          26.775
+        ],
+        "nominal_speed_mps": 4.4,
+        "declared_sampled_segment_span_m": 300,
+        "sample_world_xyz_m": [
+          [
+            219.985,
+            -245.967,
+            0.004
+          ],
+          [
+            241.985,
+            -246.118,
+            0.004
+          ],
+          [
+            258.702,
+            -258.939,
+            0.02
+          ],
+          [
+            258.77,
+            -280.939,
+            0.02
+          ],
+          [
+            258.838,
+            -302.939,
+            0.02
+          ],
+          [
+            238.981,
+            -311.095,
+            0.004
+          ],
+          [
+            216.982,
+            -311.322,
+            0.004
+          ],
+          [
+            194.97,
+            -311.171,
+            0.034
+          ],
+          [
+            172.972,
+            -311.225,
+            0.034
+          ],
+          [
+            150.789,
+            -310.57,
+            0.034
+          ],
+          [
+            129.03,
+            -305.477,
+            0.034
+          ],
+          [
+            108.96,
+            -295.65,
+            0.034
+          ],
+          [
+            91.594,
+            -281.585,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          53,
+          278,
+          148
+        ],
+        "designated_crossing_junction_id": 53
+      },
+      {
+        "role": "regional_occluder_c_25",
+        "group": "side",
+        "cohort": "C",
+        "heavy": true,
+        "start_world_xyz_m": [
+          254.974,
+          -184.993,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          255,
+          -185
+        ],
+        "start_road_lane_station": [
+          29,
+          1,
+          4.593
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.799,
+        "sample_world_xyz_m": [
+          [
+            254.974,
+            -184.993,
+            0.02
+          ],
+          [
+            237.665,
+            -172.804,
+            0.196
+          ],
+          [
+            208.985,
+            -173.111,
+            0.196
+          ],
+          [
+            202.694,
+            -195.94,
+            0.02
+          ],
+          [
+            203.359,
+            -224.933,
+            0.02
+          ],
+          [
+            204.024,
+            -253.925,
+            0.02
+          ],
+          [
+            204.69,
+            -282.917,
+            0.02
+          ],
+          [
+            197.282,
+            -310.841,
+            0.034
+          ],
+          [
+            167.854,
+            -311.238,
+            0.034
+          ],
+          [
+            138.66,
+            -308.371,
+            0.034
+          ],
+          [
+            111.456,
+            -297.191,
+            0.034
+          ],
+          [
+            88.718,
+            -278.536,
+            0.034
+          ],
+          [
+            71.942,
+            -254.435,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          785,
+          1452,
+          916,
+          148
+        ],
+        "designated_crossing_junction_id": 785
+      },
+      {
+        "role": "regional_target_b_26",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          102.018,
+          -173.576,
+          0.196
+        ],
+        "approved_rounded_start_xy_m": [
+          102,
+          -174
+        ],
+        "start_road_lane_station": [
+          8,
+          1,
+          27.379
+        ],
+        "nominal_speed_mps": 5,
+        "declared_sampled_segment_span_m": 337.8,
+        "sample_world_xyz_m": [
+          [
+            102.018,
+            -173.576,
+            0.196
+          ],
+          [
+            77.018,
+            -173.718,
+            0.196
+          ],
+          [
+            52.018,
+            -173.861,
+            0.196
+          ],
+          [
+            27.019,
+            -174.003,
+            0.196
+          ],
+          [
+            14.707,
+            -186.444,
+            0
+          ],
+          [
+            14.609,
+            -211.444,
+            0
+          ],
+          [
+            15.314,
+            -234.764,
+            0
+          ],
+          [
+            19.328,
+            -256.923,
+            0
+          ],
+          [
+            26.736,
+            -278.189,
+            0
+          ],
+          [
+            37.359,
+            -298.046,
+            0
+          ],
+          [
+            50.939,
+            -316.01,
+            0
+          ],
+          [
+            67.145,
+            -331.646,
+            0
+          ],
+          [
+            85.585,
+            -344.574,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1197,
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 1197
+      },
+      {
+        "role": "regional_target_c_27",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          146.001,
+          -169.826,
+          0.196
+        ],
+        "approved_rounded_start_xy_m": [
+          146,
+          -170
+        ],
+        "start_road_lane_station": [
+          9,
+          -1,
+          4.693
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.4,
+        "sample_world_xyz_m": [
+          [
+            146.001,
+            -169.826,
+            0.196
+          ],
+          [
+            175,
+            -169.66,
+            0.196
+          ],
+          [
+            204,
+            -169.495,
+            0.196
+          ],
+          [
+            232.999,
+            -169.33,
+            0.196
+          ],
+          [
+            258.459,
+            -180.281,
+            0.02
+          ],
+          [
+            258.549,
+            -209.29,
+            0.02
+          ],
+          [
+            258.639,
+            -238.289,
+            0.02
+          ],
+          [
+            258.728,
+            -267.289,
+            0.02
+          ],
+          [
+            258.818,
+            -296.289,
+            0.02
+          ],
+          [
+            238.631,
+            -311.099,
+            0.004
+          ],
+          [
+            209.626,
+            -311.396,
+            0.004
+          ],
+          [
+            180.622,
+            -311.206,
+            0.034
+          ],
+          [
+            151.447,
+            -310.645,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1452,
+          785,
+          53,
+          278,
+          148
+        ],
+        "designated_crossing_junction_id": 1452
+      },
+      {
+        "role": "regional_target_b_28",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          178.962,
+          -173.138,
+          0.196
+        ],
+        "approved_rounded_start_xy_m": [
+          179,
+          -173
+        ],
+        "start_road_lane_station": [
+          9,
+          1,
+          37.635
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.8,
+        "sample_world_xyz_m": [
+          [
+            178.962,
+            -173.138,
+            0.196
+          ],
+          [
+            149.963,
+            -173.303,
+            0.196
+          ],
+          [
+            120.963,
+            -173.468,
+            0.196
+          ],
+          [
+            91.964,
+            -173.633,
+            0.196
+          ],
+          [
+            62.964,
+            -173.798,
+            0.196
+          ],
+          [
+            33.965,
+            -173.963,
+            0.196
+          ],
+          [
+            14.718,
+            -183.498,
+            0
+          ],
+          [
+            14.605,
+            -212.498,
+            0
+          ],
+          [
+            15.846,
+            -239.29,
+            0
+          ],
+          [
+            21.626,
+            -264.756,
+            0
+          ],
+          [
+            31.896,
+            -288.765,
+            0
+          ],
+          [
+            46.321,
+            -310.533,
+            0
+          ],
+          [
+            64.428,
+            -329.349,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1103,
+          1197,
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 1103
+      },
+      {
+        "role": "regional_target_b_29",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          224.221,
+          -124.49,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          224,
+          -124
+        ],
+        "start_road_lane_station": [
+          18,
+          1,
+          48.779
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 388.2,
+        "sample_world_xyz_m": [
+          [
+            224.221,
+            -124.49,
+            0.02
+          ],
+          [
+            205.523,
+            -143.628,
+            0.02
+          ],
+          [
+            202.131,
+            -171.394,
+            0.02
+          ],
+          [
+            202.796,
+            -200.387,
+            0.02
+          ],
+          [
+            203.461,
+            -229.379,
+            0.02
+          ],
+          [
+            204.126,
+            -258.372,
+            0.02
+          ],
+          [
+            204.792,
+            -287.364,
+            0.02
+          ],
+          [
+            192.407,
+            -311.177,
+            0.034
+          ],
+          [
+            163.407,
+            -311.249,
+            0.034
+          ],
+          [
+            134.29,
+            -307.19,
+            0.034
+          ],
+          [
+            107.624,
+            -294.782,
+            0.034
+          ],
+          [
+            85.756,
+            -275.128,
+            0.034
+          ],
+          [
+            69.93,
+            -250.392,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1452,
+          916,
+          148
+        ],
+        "designated_crossing_junction_id": 1452
+      },
+      {
+        "role": "regional_target_c_30",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          258.32,
+          -135.001,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          258,
+          -135
+        ],
+        "start_road_lane_station": [
+          28,
+          -1,
+          5.292
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.799,
+        "sample_world_xyz_m": [
+          [
+            258.32,
+            -135.001,
+            0.02
+          ],
+          [
+            257.859,
+            -164.472,
+            0.02
+          ],
+          [
+            230.423,
+            -172.845,
+            0.196
+          ],
+          [
+            203.557,
+            -175.946,
+            0.025
+          ],
+          [
+            202.86,
+            -203.18,
+            0.02
+          ],
+          [
+            203.525,
+            -232.173,
+            0.02
+          ],
+          [
+            204.191,
+            -261.165,
+            0.02
+          ],
+          [
+            204.856,
+            -290.157,
+            0.02
+          ],
+          [
+            189.612,
+            -311.184,
+            0.034
+          ],
+          [
+            160.576,
+            -311.234,
+            0.034
+          ],
+          [
+            131.574,
+            -306.346,
+            0.034
+          ],
+          [
+            105.274,
+            -293.18,
+            0.034
+          ],
+          [
+            83.963,
+            -272.929,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          785,
+          1452,
+          916,
+          148
+        ],
+        "designated_crossing_junction_id": 785
+      },
+      {
+        "role": "regional_target_c_31",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          271.998,
+          -118.6,
+          0.02
+        ],
+        "approved_rounded_start_xy_m": [
+          272,
+          -119
+        ],
+        "start_road_lane_station": [
+          19,
+          -1,
+          4.649
+        ],
+        "nominal_speed_mps": 5,
+        "declared_sampled_segment_span_m": 337.001,
+        "sample_world_xyz_m": [
+          [
+            271.998,
+            -118.6,
+            0.02
+          ],
+          [
+            296.996,
+            -118.197,
+            0.02
+          ],
+          [
+            314.164,
+            -132.733,
+            0.004
+          ],
+          [
+            314.387,
+            -157.732,
+            0.004
+          ],
+          [
+            297.658,
+            -172.462,
+            0.196
+          ],
+          [
+            272.658,
+            -172.605,
+            0.196
+          ],
+          [
+            254.89,
+            -157.731,
+            0.02
+          ],
+          [
+            254.813,
+            -132.731,
+            0.02
+          ],
+          [
+            240.108,
+            -122.615,
+            0.02
+          ],
+          [
+            217.285,
+            -128.125,
+            0.02
+          ],
+          [
+            204.072,
+            -147.525,
+            0.02
+          ],
+          [
+            202.138,
+            -171.715,
+            0.02
+          ],
+          [
+            202.712,
+            -196.709,
+            0.02
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          621,
+          483,
+          785,
+          1008,
+          1452
+        ],
+        "designated_crossing_junction_id": 621
+      },
+      {
+        "role": "regional_target_b_32",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          282.003,
+          -310.652,
+          0.004
+        ],
+        "approved_rounded_start_xy_m": [
+          282,
+          -311
+        ],
+        "start_road_lane_station": [
+          1,
+          1,
+          15.809
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250,
+        "sample_world_xyz_m": [
+          [
+            282.003,
+            -310.652,
+            0.004
+          ],
+          [
+            264.004,
+            -310.838,
+            0.004
+          ],
+          [
+            246.005,
+            -311.023,
+            0.004
+          ],
+          [
+            228.006,
+            -311.208,
+            0.004
+          ],
+          [
+            210.003,
+            -311.393,
+            0.004
+          ],
+          [
+            191.996,
+            -311.178,
+            0.034
+          ],
+          [
+            173.996,
+            -311.223,
+            0.034
+          ],
+          [
+            155.881,
+            -311.037,
+            0.034
+          ],
+          [
+            137.812,
+            -308.159,
+            0.034
+          ],
+          [
+            120.577,
+            -302.016,
+            0.034
+          ],
+          [
+            104.761,
+            -292.817,
+            0.034
+          ],
+          [
+            90.901,
+            -280.873,
+            0.034
+          ],
+          [
+            79.357,
+            -266.719,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          278,
+          148
+        ],
+        "designated_crossing_junction_id": 278
+      },
+      {
+        "role": "regional_target_c_33",
+        "group": "side",
+        "cohort": "C",
+        "heavy": false,
+        "start_world_xyz_m": [
+          62.219,
+          -192.951,
+          0.034
+        ],
+        "approved_rounded_start_xy_m": [
+          62,
+          -193
+        ],
+        "start_road_lane_station": [
+          51,
+          1,
+          202.76
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250.4,
+        "sample_world_xyz_m": [
+          [
+            62.219,
+            -192.951,
+            0.034
+          ],
+          [
+            62.719,
+            -210.792,
+            0.034
+          ],
+          [
+            65.683,
+            -228.248,
+            0.034
+          ],
+          [
+            71.349,
+            -245.023,
+            0.034
+          ],
+          [
+            79.577,
+            -260.701,
+            0.034
+          ],
+          [
+            90.162,
+            -274.895,
+            0.034
+          ],
+          [
+            102.944,
+            -287.076,
+            0.034
+          ],
+          [
+            117.738,
+            -296.706,
+            0.034
+          ],
+          [
+            134.047,
+            -303.46,
+            0.034
+          ],
+          [
+            151.318,
+            -307.108,
+            0.034
+          ],
+          [
+            169.086,
+            -307.735,
+            0.034
+          ],
+          [
+            187.086,
+            -307.69,
+            0.034
+          ],
+          [
+            200.87,
+            -303.041,
+            0.02
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          148
+        ],
+        "designated_crossing_junction_id": 148
+      },
+      {
+        "role": "regional_target_b_34",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          157.002,
+          -173.263,
+          0.196
+        ],
+        "approved_rounded_start_xy_m": [
+          157,
+          -173
+        ],
+        "start_road_lane_station": [
+          9,
+          1,
+          15.675
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 387.8,
+        "sample_world_xyz_m": [
+          [
+            157.002,
+            -173.263,
+            0.196
+          ],
+          [
+            128.003,
+            -173.428,
+            0.196
+          ],
+          [
+            99.003,
+            -173.593,
+            0.196
+          ],
+          [
+            70.004,
+            -173.758,
+            0.196
+          ],
+          [
+            41.004,
+            -173.923,
+            0.196
+          ],
+          [
+            15.258,
+            -177.319,
+            0
+          ],
+          [
+            14.632,
+            -205.458,
+            0
+          ],
+          [
+            15.144,
+            -232.981,
+            0
+          ],
+          [
+            19.801,
+            -258.676,
+            0
+          ],
+          [
+            29.006,
+            -283.114,
+            0
+          ],
+          [
+            42.46,
+            -305.494,
+            0
+          ],
+          [
+            59.724,
+            -325.088,
+            0
+          ],
+          [
+            80.232,
+            -341.253,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1103,
+          1197,
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 1103
+      },
+      {
+        "role": "regional_target_b_35",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          90.97,
+          -173.639,
+          0.196
+        ],
+        "approved_rounded_start_xy_m": [
+          91,
+          -174
+        ],
+        "start_road_lane_station": [
+          8,
+          1,
+          16.331
+        ],
+        "nominal_speed_mps": 5.8,
+        "declared_sampled_segment_span_m": 388,
+        "sample_world_xyz_m": [
+          [
+            90.97,
+            -173.639,
+            0.196
+          ],
+          [
+            61.97,
+            -173.804,
+            0.196
+          ],
+          [
+            32.971,
+            -173.969,
+            0.196
+          ],
+          [
+            14.715,
+            -184.492,
+            0
+          ],
+          [
+            14.601,
+            -213.492,
+            0
+          ],
+          [
+            15.967,
+            -240.178,
+            0
+          ],
+          [
+            21.906,
+            -265.607,
+            0
+          ],
+          [
+            32.324,
+            -289.552,
+            0
+          ],
+          [
+            46.883,
+            -311.231,
+            0
+          ],
+          [
+            65.107,
+            -329.934,
+            0
+          ],
+          [
+            86.4,
+            -345.052,
+            0
+          ],
+          [
+            110.066,
+            -356.089,
+            0
+          ],
+          [
+            135.333,
+            -362.686,
+            0
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1197,
+          890,
+          1159
+        ],
+        "designated_crossing_junction_id": 1197
+      },
+      {
+        "role": "regional_target_b_36",
+        "group": "side",
+        "cohort": "B",
+        "heavy": false,
+        "start_world_xyz_m": [
+          270.972,
+          -310.766,
+          0.004
+        ],
+        "approved_rounded_start_xy_m": [
+          271,
+          -311
+        ],
+        "start_road_lane_station": [
+          1,
+          1,
+          4.777
+        ],
+        "nominal_speed_mps": 3.6,
+        "declared_sampled_segment_span_m": 250,
+        "sample_world_xyz_m": [
+          [
+            270.972,
+            -310.766,
+            0.004
+          ],
+          [
+            252.972,
+            -310.951,
+            0.004
+          ],
+          [
+            234.973,
+            -311.137,
+            0.004
+          ],
+          [
+            216.974,
+            -311.322,
+            0.004
+          ],
+          [
+            198.928,
+            -311.203,
+            0.034
+          ],
+          [
+            180.964,
+            -311.205,
+            0.034
+          ],
+          [
+            162.964,
+            -311.25,
+            0.034
+          ],
+          [
+            144.741,
+            -309.668,
+            0.034
+          ],
+          [
+            127.112,
+            -304.771,
+            0.034
+          ],
+          [
+            110.68,
+            -296.723,
+            0.034
+          ],
+          [
+            96.003,
+            -285.798,
+            0.034
+          ],
+          [
+            83.555,
+            -272.412,
+            0.034
+          ],
+          [
+            73.441,
+            -257.213,
+            0.034
+          ]
+        ],
+        "route_junction_ids_fully_exited": [
+          278,
+          148
+        ],
+        "designated_crossing_junction_id": 278
+      }
+    ]
+  },
+  "design_hypothesis": {
+    "hover": "Initial UAV near CAV1 and RSU1",
+    "A": {
+      "approved_reference_world_xy_m": [
+        45,
+        -240
+      ]
+    },
+    "B": {
+      "approved_reference_world_xy_m": [
+        75,
+        -300
+      ]
+    },
+    "note": "Offline probe references only, not policy inputs."
+  },
+  "offline_geometry_audit": {
+    "sample_times_s": [
+      0,
+      5,
+      10,
+      15,
+      20,
+      25,
+      30,
+      35,
+      40,
+      45,
+      50,
+      55,
+      60
+    ],
+    "nominal_roi_target_counts": [
+      36,
+      36,
+      35,
+      35,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36,
+      36
+    ],
+    "nominal_post_warmup_600_frame_target_count_min": 35,
+    "nominal_post_warmup_600_frame_target_count_max": 36,
+    "nominal_post_warmup_target_band_fraction": 1,
+    "initial_cell_target_counts": [
+      3,
+      3,
+      5,
+      4,
+      3,
+      3,
+      8,
+      4,
+      3
+    ],
+    "cell_cumulative_target_visits": [
+      96,
+      90,
+      44,
+      110,
+      22,
+      31,
+      38,
+      15,
+      20
+    ],
+    "road_proximity_50m_samples": 144,
+    "road_proximity_total_samples": 144,
+    "initial_blind_targets": 18,
+    "hover_range_only_incremental_target_samples": 0,
+    "nominal_best_fixed_probe_target_samples": 142,
+    "nominal_one_move_then_hover_target_samples": 138,
+    "nominal_speed_limited_path_target_samples": 185,
+    "nominal_speed_limited_probe_path_world_xyz_m": [
+      [
+        122,
+        -203,
+        40.039
+      ],
+      [
+        75,
+        -150,
+        40.039
+      ],
+      [
+        15,
+        -180,
+        40.039
+      ],
+      [
+        15,
+        -240,
+        40.039
+      ],
+      [
+        15,
+        -210,
+        40.039
+      ],
+      [
+        45,
+        -240,
+        40.039
+      ],
+      [
+        45,
+        -240,
+        40.039
+      ],
+      [
+        75,
+        -300,
+        40.039
+      ],
+      [
+        75,
+        -300,
+        40.039
+      ],
+      [
+        45,
+        -300,
+        40.039
+      ],
+      [
+        45,
+        -300,
+        40.039
+      ],
+      [
+        75,
+        -330,
+        40.039
+      ],
+      [
+        75,
+        -330,
+        40.039
+      ]
+    ],
+    "maximum_cav_15s_reference_error_m": 0.778,
+    "maximum_initial_position_error_m": 0.565,
+    "minimum_initial_center_gap_m": 10.661,
+    "minimum_same_lane_start_gap_m": 10.479,
+    "ego_displacement_m": 159.67,
+    "checked_lane_transitions": 238,
+    "maximum_transition_endpoint_gap_m": 0.213,
+    "unresolved_transitions": 0,
+    "minimum_declared_route_margin_after_63s_m": 21.599,
+    "model": "OpenDRIVE directed link and 1..6m next-probe station emulation; approximate lane-center geometry with elevation; constant station speed; not native CARLA, live collision, traffic manager, occlusion or detector simulation.",
+    "offline_gate_failures": []
+  },
+  "acceptance": {
+    "minimum_target_count_per_frame": 30,
+    "maximum_target_count_per_frame": 40,
+    "target_band_min_fraction": 0.8,
+    "require_low_hover_gain": true,
+    "require_initial_blind_targets": true,
+    "require_dynamic_target_identity_handoff": true,
+    "require_live_carla": true,
+    "compare": [
+      "ground_only",
+      "initial_hover",
+      "one_move_then_hover",
+      "best_fixed_diagnostic",
+      "continuous_active"
+    ],
+    "metrics": [
+      "AP30",
+      "AP50",
+      "AP70",
+      "recall50",
+      "movement_m",
+      "new_rescued_target_ids"
+    ]
+  },
+  "validation": {
+    "schema_invariants": "passed_mirror_only",
+    "lane_section_sampling_check": "offline_emulation_only",
+    "runtime_map_version_match": "pending",
+    "live_carla_preview": "pending",
+    "full_60s_collection": "pending",
+    "lidar_and_detector_gain": "pending",
+    "roadside_asset_clearance": "pending"
+  }
+}
