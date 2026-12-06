@@ -160,7 +160,12 @@
             41.806,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          798,
+          728
+        ],
+        "designated_crossing_junction_id": null
       },
       {
         "role": "regional_car2",
@@ -245,7 +250,11 @@
             -12.827,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": null
       },
       {
         "role": "regional_car3",
@@ -330,7 +339,11 @@
             -23.257,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": null
       }
     ]
   },
@@ -428,7 +441,11 @@
             137.353,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_occluder_b_01",
@@ -513,7 +530,11 @@
             151.226,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_01",
@@ -598,7 +619,11 @@
             151.353,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_02",
@@ -683,7 +708,11 @@
             144.353,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_03",
@@ -768,7 +797,11 @@
             151.361,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_04",
@@ -853,7 +886,11 @@
             151.316,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_05",
@@ -938,7 +975,11 @@
             151.42,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_06",
@@ -1023,7 +1064,11 @@
             140.898,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_07",
@@ -1108,7 +1153,11 @@
             151.398,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_08",
@@ -1193,7 +1242,11 @@
             144.443,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_a_09",
@@ -1278,7 +1331,11 @@
             140.988,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_b_01",
@@ -1363,7 +1420,11 @@
             151.465,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_b_02",
@@ -1448,7 +1509,11 @@
             137.443,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_b_03",
@@ -1533,7 +1598,11 @@
             -12.717,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_b_04",
@@ -1618,7 +1687,12 @@
             48.829,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          798,
+          728
+        ],
+        "designated_crossing_junction_id": 728
       },
       {
         "role": "regional_target_b_05",
@@ -1703,7 +1777,11 @@
             151.537,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1146
+        ],
+        "designated_crossing_junction_id": 1146
       },
       {
         "role": "regional_target_b_06",
@@ -1788,7 +1866,11 @@
             -16.257,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_b_07",
@@ -1873,7 +1955,12 @@
             41.813,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          798,
+          728
+        ],
+        "designated_crossing_junction_id": 728
       },
       {
         "role": "regional_target_b_08",
@@ -1958,7 +2045,11 @@
             -12.948,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_b_09",
@@ -2043,7 +2134,12 @@
             52.313,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          798,
+          728
+        ],
+        "designated_crossing_junction_id": 728
       },
       {
         "role": "regional_target_b_10",
@@ -2128,7 +2224,11 @@
             -23.367,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_c_01",
@@ -2213,7 +2313,12 @@
             45.324,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          798,
+          728
+        ],
+        "designated_crossing_junction_id": 798
       },
       {
         "role": "regional_target_c_02",
@@ -2298,7 +2403,11 @@
             -19.732,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_c_03",
@@ -2383,11 +2492,15 @@
             -16.287,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_c_04",
-        "group": "side",
+        "group": "with",
         "cohort": "C",
         "heavy": false,
         "start_world_xyz_m": [
@@ -2468,7 +2581,9 @@
             244.644,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [],
+        "designated_crossing_junction_id": null
       },
       {
         "role": "regional_target_c_05",
@@ -2553,7 +2668,11 @@
             52.313,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          728
+        ],
+        "designated_crossing_junction_id": 728
       },
       {
         "role": "regional_target_c_06",
@@ -2638,11 +2757,15 @@
             -19.717,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_c_07",
-        "group": "side",
+        "group": "with",
         "cohort": "C",
         "heavy": false,
         "start_world_xyz_m": [
@@ -2723,11 +2846,13 @@
             237.644,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [],
+        "designated_crossing_junction_id": null
       },
       {
         "role": "regional_target_c_08",
-        "group": "side",
+        "group": "with",
         "cohort": "C",
         "heavy": false,
         "start_world_xyz_m": [
@@ -2808,7 +2933,9 @@
             241.148,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [],
+        "designated_crossing_junction_id": null
       },
       {
         "role": "regional_target_c_09",
@@ -2893,7 +3020,12 @@
             48.819,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          798,
+          728
+        ],
+        "designated_crossing_junction_id": 798
       },
       {
         "role": "regional_target_c_10",
@@ -2978,7 +3110,12 @@
             52.324,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          798,
+          728
+        ],
+        "designated_crossing_junction_id": 798
       },
       {
         "role": "regional_target_c_11",
@@ -3063,7 +3200,11 @@
             -23.287,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_c_12",
@@ -3148,7 +3289,11 @@
             52.308,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          728
+        ],
+        "designated_crossing_junction_id": 728
       },
       {
         "role": "regional_target_c_13",
@@ -3233,7 +3378,11 @@
             -19.772,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       },
       {
         "role": "regional_target_c_14",
@@ -3318,7 +3467,11 @@
             -12.732,
             0
           ]
-        ]
+        ],
+        "route_junction_ids_fully_exited": [
+          1162
+        ],
+        "designated_crossing_junction_id": 1162
       }
     ]
   },
@@ -3353,7 +3506,7 @@
       ],
       "offset_from_A_xy_m": 77.68
     },
-    "note": "A/B are offline opportunity references, not artificial sensors, GT-driven runtime commands or actual detector hits."
+    "note": "A/B are offline opportunity references, not artificial sensors, GT-driven runtime commands or actual detector hits. The A/B reference junctions describe geometry only; each actor's designated crossing is independently audited. Preview cohort junction labels are representative crossing labels, not exact opportunity centers."
   },
   "offline_geometry_audit": {
     "sample_times_s": [
@@ -3503,7 +3656,21 @@
     ],
     "maximum_cav_shared_directed_lane_fraction": 0,
     "route_length_margin_m": 36,
-    "model": "Constant-speed samples from explicit driving lane sections; lane offsets, elevation and lane/junction links included. A target is counted only if inside ROI, outside the 80 m 3D range of all three CAV LiDARs and three RSUs, and inside the 80 m 3D range of the probe. No occlusion, traffic lights, warmup, point density, detector inference, flight obstacles or real-time feasibility simulated. The 30 m offline probe grid and five-second transitions are diagnostic only."
+    "model": "Constant-speed samples from explicit driving lane sections; lane offsets, elevation and lane/junction links included. A target is counted only if inside ROI, outside the 80 m 3D range of all three CAV LiDARs and three RSUs, and inside the 80 m 3D range of the probe. No occlusion, traffic lights, warmup, point density, detector inference, flight obstacles or real-time feasibility simulated. The 30 m offline probe grid and five-second transitions are diagnostic only.",
+    "designated_junction_audit": {
+      "method": "Each crossing role must encounter and leave its actual designated junction on the frozen directed route. For uninterrupted main-road traffic with no fully exited junction, no crossing metadata is assigned; with/against describes nominal initial heading relative to CAV1. Cohort A/B/C remains independent of crossing metadata.",
+      "reassigned_crossing_roles": 16,
+      "through_traffic_roles_without_crossing": 3,
+      "unresolved_crossing_roles": 0,
+      "minimum_initial_center_gap_m": 6.999,
+      "closest_initial_roles": [
+        "regional_target_a_01",
+        "regional_target_a_02"
+      ],
+      "minimum_same_road_lane_start_station_gap_m": 11,
+      "minimum_route_margin_after_63s_station_m": 22.8,
+      "limitations": "Public OpenDRIVE only. Adjacent multilane starts are allowed; actual vehicle bounding-box clearance, Traffic Manager path and server map must be checked in live preview."
+    }
   },
   "acceptance": {
     "minimum_target_count_per_frame": 30,
@@ -3535,6 +3702,7 @@
     "live_carla_preview": "pending",
     "full_60s_collection": "pending",
     "lidar_and_detector_gain": "pending",
-    "roadside_asset_clearance": "pending"
+    "roadside_asset_clearance": "pending",
+    "designated_junction_check": "passed_public_opendrive_route_crossing_audit"
   }
 }

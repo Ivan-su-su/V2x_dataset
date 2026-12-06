@@ -1761,7 +1761,7 @@
               ]
             ],
             "cohort": "C",
-            "junction_id": 822,
+            "junction_id": 436,
             "blueprints": [
               "vehicle.audi.a2",
               "vehicle.lincoln.mkz_2020",
@@ -2188,7 +2188,7 @@
               ]
             ],
             "cohort": "C",
-            "junction_id": 1162,
+            "junction_id": 582,
             "blueprints": [
               "vehicle.audi.a2",
               "vehicle.lincoln.mkz_2020",
@@ -2285,7 +2285,7 @@
               ]
             ],
             "cohort": "C",
-            "junction_id": 582,
+            "junction_id": 452,
             "blueprints": [
               "vehicle.audi.a2",
               "vehicle.lincoln.mkz_2020",
@@ -2584,7 +2584,7 @@
               ]
             ],
             "cohort": "C",
-            "junction_id": 1162,
+            "junction_id": 582,
             "blueprints": [
               "vehicle.audi.a2",
               "vehicle.lincoln.mkz_2020",
