@@ -542,7 +542,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_a_01",
@@ -1447,7 +1448,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_b_02",
@@ -1537,7 +1539,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_b_03",
@@ -1627,7 +1630,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_b_04",
@@ -1717,7 +1721,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 299.22
       },
       {
         "role": "regional_target_b_05",
@@ -1807,7 +1812,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_b_06",
@@ -1897,7 +1903,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_b_07",
@@ -1987,7 +1994,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_b_08",
@@ -2077,7 +2085,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 299.22
       },
       {
         "role": "regional_target_b_09",
@@ -2167,7 +2176,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_b_10",
@@ -2257,7 +2267,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 798
+        "designated_crossing_junction_id": 798,
+        "declared_sampled_segment_span_m": 299.22
       },
       {
         "role": "regional_target_c_01",
@@ -3255,7 +3266,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 452
+        "designated_crossing_junction_id": 452,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_c_12",
@@ -3524,7 +3536,8 @@
           452,
           798
         ],
-        "designated_crossing_junction_id": 452
+        "designated_crossing_junction_id": 452,
+        "declared_sampled_segment_span_m": 251.22
       },
       {
         "role": "regional_target_c_15",
@@ -3904,6 +3917,225 @@
       "minimum_same_road_lane_start_station_gap_m": 11,
       "minimum_route_margin_after_63s_station_m": 21,
       "limitations": "Public OpenDRIVE only. Adjacent multilane starts are allowed; actual vehicle bounding-box clearance, Traffic Manager path and server map must be checked in live preview."
+    },
+    "lane_section_sampling_audit": {
+      "carla_version": "0.9.16",
+      "method": "Emulate Map::GetNext traversal by station length and explicit OpenDRIVE lane/junction links, then apply the existing resolve_lanes 1..6 m probe and endpoint-distance criteria. Exact target lane section required in this offline audit. Preserve every short driving section; shift the previous sampled end upstream so next(1 m) lands inside it.",
+      "source_blob_sha": "2cfa05079d82b7342435421ba203815846d927c6",
+      "checked_segment_transitions": 325,
+      "maximum_endpoint_gap_m": 0.928,
+      "unresolved_transitions": 0,
+      "adjustments": [
+        {
+          "role": "regional_occluder_b_01",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -7,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -8,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_01",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -6,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -7,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_02",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -4,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -5,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_03",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -6,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -7,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_04",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -5,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -6,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_05",
+          "segment_index": 5,
+          "road": 799,
+          "lane": -7,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -8,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_06",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -4,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -5,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_07",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -7,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -8,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_08",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -5,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -6,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_09",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -6,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -7,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_b_10",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -6,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -7,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_c_11",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -4,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -5,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        },
+        {
+          "role": "regional_target_c_14",
+          "segment_index": 4,
+          "road": 799,
+          "lane": -4,
+          "old_end_s": 11.57,
+          "new_end_s": 10.79,
+          "target_road": 799,
+          "target_lane": -5,
+          "target_section_start_s": 11.67,
+          "target_section_length_m": 0.24,
+          "integer_next_distances_m": [
+            1
+          ],
+          "endpoint_gap_m": 0.928
+        }
+      ],
+      "limitations": "Public map and approximate 3D lane-center positions; not the native CARLA map or live Traffic Manager. Nominal actor trajectories are unchanged as the physical lane sequence is identical."
     }
   },
   "acceptance": {
@@ -3937,6 +4169,7 @@
     "full_60s_collection": "pending",
     "lidar_and_detector_gain": "pending",
     "roadside_asset_clearance": "pending",
-    "designated_junction_check": "passed_public_opendrive_route_crossing_audit"
+    "designated_junction_check": "passed_public_opendrive_route_crossing_audit",
+    "lane_section_sampling_check": "passed_offline_station_and_link_emulation_live_pending"
   }
 }
