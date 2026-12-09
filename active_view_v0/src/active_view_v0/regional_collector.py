@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,7 @@ import numpy as np
 
 from .bev_render import annotate_rgb_snapshot
 from .collector import _class_name, _save_measurements, _write_json
-from .config import dump_effective_config, load_config
+from .config import apply_carla_ports, describe_carla_target, dump_effective_config, load_config
 from .weather import weather_parameters
 from .geometry import carla_matrix, points_in_regional_roi, transform_points, transform_record
 from .regional_layout import build_regional_layout, resolve_regional_corridor
@@ -25,6 +26,8 @@ def collect_regional(
     overwrite: bool = False,
     duration_s: float | None = None,
     run_name: str | None = None,
+    carla_port: int | None = None,
+    traffic_manager_port: int | None = None,
 ) -> Path:
     """Collect a synchronized regional counterfactual-view pilot."""
     import carla
@@ -41,8 +44,11 @@ def collect_regional(
             cfg["regional"]["frame_count"] = int(round(float(duration_s) / interval))
     if run_name is not None:
         cfg["output"]["run_name"] = str(run_name)
+    # Ports are overridden only after the config YAML is fully merged.
+    apply_carla_ports(cfg, carla_port, traffic_manager_port)
     regional = cfg["regional"]
     carla_cfg = cfg["carla"]
+    print(f"Connecting to {describe_carla_target(cfg)}")
     client = carla.Client(str(carla_cfg["host"]), int(carla_cfg["port"]))
     client.set_timeout(float(carla_cfg["timeout_s"]))
     world = client.get_world()
@@ -149,6 +155,11 @@ def collect_regional(
             "keyframe_interval_s": collection_interval_s,
             "frame_interval_s": collection_interval_s,
             "decision_interval_s": decision_interval_s,
+            "ground_trajectory": {
+                "format_version": "active-view-ground-trajectory-v1",
+                "actor_source": "all_world_vehicles_and_pedestrians",
+                "interval_s": collection_interval_s,
+            },
             "scenario": scenario_meta,
             "corridor": corridor.as_dict(),
             "rsu_xyz": rsu_xyz,
@@ -297,6 +308,7 @@ def collect_regional(
                 visualization_record["annotated_global_bev_rgb"] = str(
                     annotated_path.relative_to(run_dir)
                 )
+            ground_actors = _collect_ground_actors(world)
             frame_record = {
                 "keyframe_index": keyframe_count,
                 "carla_frame": frame_id,
@@ -307,6 +319,7 @@ def collect_regional(
                 "evaluation_target_count": len(evaluation_gt),
                 "moving_evaluation_target_count": len(moving_gt),
                 "sensing_agents": sensing_agents,
+                "ground_actors": ground_actors,
                 "fixed_signal_states": scenario.fixed_signal_states(),
                 "native_signal_states": scenario.native_signal_states(),
                 "uav_decision": (
@@ -649,6 +662,42 @@ def _set_uav_mode_sensor_transforms(
         )
 
 
+def _collect_ground_actors(world: Any) -> list[dict[str, Any]]:
+    """Record every dynamic ground actor, including non-sensing occluders."""
+    actors = list(world.get_actors().filter("vehicle.*")) + list(
+        world.get_actors().filter("walker.pedestrian.*")
+    )
+    records: list[dict[str, Any]] = []
+    for actor in sorted(actors, key=lambda item: int(item.id)):
+        transform = actor.get_transform()
+        velocity = actor.get_velocity()
+        records.append(
+            {
+                "actor_id": int(actor.id),
+                "track_id": int(actor.id),
+                "type_id": actor.type_id,
+                "role_name": actor.attributes.get("role_name", ""),
+                "location": [
+                    float(transform.location.x),
+                    float(transform.location.y),
+                    float(transform.location.z),
+                ],
+                "rotation": [
+                    float(transform.rotation.roll),
+                    float(transform.rotation.pitch),
+                    float(transform.rotation.yaw),
+                ],
+                "velocity": [float(velocity.x), float(velocity.y), float(velocity.z)],
+                "bbox_extent": [
+                    float(actor.bounding_box.extent.x),
+                    float(actor.bounding_box.extent.y),
+                    float(actor.bounding_box.extent.z),
+                ],
+            }
+        )
+    return records
+
+
 def _collect_gt(
     world: Any,
     ego_transform: Any,
@@ -758,19 +807,99 @@ def _collect_gt_in_ego_roi(
     )
 
 
+def _add_port_arguments(parser: argparse.ArgumentParser) -> None:
+    """Register the CARLA port overrides shared by both collector entry points."""
+    parser.add_argument(
+        "--carla-port",
+        "--carla_rpc_port",
+        dest="carla_port",
+        type=int,
+        default=None,
+        help="CARLA RPC port (default: carla.port from the config, 2000)",
+    )
+    parser.add_argument(
+        "--tm-port",
+        "--traffic-manager-port",
+        dest="traffic_manager_port",
+        type=int,
+        default=None,
+        help="Traffic Manager port (default: carla.traffic_manager_port, 8000)",
+    )
+
+
+def _resolve_port_overrides(args: argparse.Namespace) -> dict[str, int | None]:
+    """Return the explicit port overrides for the collector, if any."""
+    return {
+        "carla_port": getattr(args, "carla_port", None),
+        "traffic_manager_port": getattr(args, "traffic_manager_port", None),
+    }
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Collect the regional 25-view Active AirV2X pilot")
-    parser.add_argument("--config", required=True, type=Path)
+    parser = argparse.ArgumentParser(
+        description="Collect ActiveView data in Ego-centric or fixed-grid mode"
+    )
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path)
+    source.add_argument("--scene", help="registered scene ID, e.g. Town05/scene_0028")
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--duration-s", type=float, default=None)
-    parser.add_argument("--run-name", default=None)
-    args = parser.parse_args()
-    collect_regional(
-        args.config,
-        overwrite=args.overwrite,
-        duration_s=args.duration_s,
-        run_name=args.run_name,
+    parser.add_argument(
+        "--run-name", "--batch", dest="run_name", default=None,
+        help="run name for --config; batch ID for --scene (shared by all scenes in a batch)",
     )
+    parser.add_argument(
+        "--data-root", type=Path, default=None,
+        help="dataset root (default: ACTIVEVIEW_DATA_ROOT or <repo-parent>/datasets/active_view_v1)",
+    )
+    _add_port_arguments(parser)
+    args = parser.parse_args()
+    port_overrides = _resolve_port_overrides(args)
+    if args.scene is not None:
+        from .dataset_scene import fixed_grid_output, resolve_scene
+        from .fixed_grid_collector import collect_fixed_grid
+
+        scene = resolve_scene(args.scene)
+        if scene.config.get("collection", {}).get("mode") != "fixed_grid":
+            parser.error("--scene must resolve to a collection.mode: fixed_grid scene")
+        batch_id = args.run_name or datetime.now().strftime("%Y%m%d_%H%M%S")
+        try:
+            output = fixed_grid_output(scene.scene_id, batch_id, args.data_root)
+        except ValueError as error:
+            parser.error(str(error))
+        cfg = scene.config
+        cfg["output"] = output
+        collect_fixed_grid(
+            cfg,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            **port_overrides,
+        )
+        return
+
+    if args.data_root is not None:
+        parser.error("--data-root requires --scene")
+
+    cfg = load_config(args.config)
+    collection_mode = str(cfg.get("collection", {}).get("mode", "ego_centric"))
+    if collection_mode == "fixed_grid":
+        from .fixed_grid_collector import collect_fixed_grid
+
+        collect_fixed_grid(
+            args.config,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            run_name=args.run_name,
+            **port_overrides,
+        )
+    else:
+        collect_regional(
+            args.config,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            run_name=args.run_name,
+            **port_overrides,
+        )
 
 
 if __name__ == "__main__":

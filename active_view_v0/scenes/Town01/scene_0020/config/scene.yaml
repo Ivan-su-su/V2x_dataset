@@ -1,0 +1,2143 @@
+{
+  "schema_version": 1,
+  "scene_id": "Town01/scene_0020",
+  "family_id": "town01_patrol_v2_05",
+  "baseline_yaml": "../../../../configs/town01_fixed_grid_base.yaml",
+  "uav_initial_world_xyz": [
+    227,
+    48,
+    40
+  ],
+  "overrides": {
+    "fixed_grid": {
+      "center_world_xyz": [
+        100,
+        125,
+        0
+      ],
+      "rsus": [
+        {
+          "name": "rsu_lidar",
+          "world_xyz": [
+            227,
+            48,
+            7
+          ]
+        },
+        {
+          "name": "rsu2_lidar",
+          "world_xyz": [
+            100,
+            147,
+            7
+          ]
+        },
+        {
+          "name": "rsu3_lidar",
+          "world_xyz": [
+            238,
+            187,
+            7
+          ]
+        }
+      ]
+    },
+    "regional": {
+      "junction_1_id": 171,
+      "junction_2_id": 306,
+      "lane_traffic": {
+        "layout": {
+          "grid_center_world_xyz": [
+            100,
+            125,
+            0
+          ],
+          "rsu_world_xyz": [
+            227,
+            48,
+            7
+          ]
+        },
+        "junction_ids": [
+          54,
+          87,
+          110,
+          171,
+          255,
+          306,
+          332
+        ],
+        "vehicles": {
+          "regional_ego": {
+            "group": "ego",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                10,
+                1,
+                59.796,
+                0.1
+              ],
+              [
+                341,
+                1,
+                18.673,
+                0.1
+              ],
+              [
+                25,
+                1,
+                35.08,
+                0.1
+              ],
+              [
+                85,
+                1,
+                18.759,
+                0.1
+              ],
+              [
+                2,
+                -1,
+                0.1,
+                42.17
+              ],
+              [
+                118,
+                -1,
+                0.1,
+                23.21
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                52.612
+              ]
+            ]
+          },
+          "regional_car2": {
+            "group": "car2",
+            "speed_mps": 5,
+            "lanes": [
+              [
+                23,
+                1,
+                5.199,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                98.577
+              ]
+            ]
+          },
+          "regional_car3": {
+            "group": "car2",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                12,
+                1,
+                136.549,
+                0.1
+              ],
+              [
+                257,
+                1,
+                18.198,
+                0.1
+              ],
+              [
+                24,
+                -1,
+                0.1,
+                108.87
+              ],
+              [
+                103,
+                -1,
+                0.1,
+                17.309
+              ],
+              [
+                5,
+                1,
+                69.53,
+                49.656
+              ]
+            ]
+          },
+          "regional_target_a_01": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                2,
+                -1,
+                26.959,
+                42.17
+              ],
+              [
+                118,
+                -1,
+                0.1,
+                23.21
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                265.212
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_02": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                2,
+                -1,
+                37.984,
+                42.17
+              ],
+              [
+                118,
+                -1,
+                0.1,
+                23.21
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                276.237
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_03": {
+            "group": "with",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                3,
+                -1,
+                16.365,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                181.598
+              ]
+            ],
+            "cohort": "A",
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_04": {
+            "group": "side",
+            "speed_mps": 5,
+            "lanes": [
+              [
+                2,
+                -1,
+                15.924,
+                42.17
+              ],
+              [
+                118,
+                -1,
+                0.1,
+                23.21
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                203.777
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_05": {
+            "group": "with",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                3,
+                -1,
+                5.387,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                170.62
+              ]
+            ],
+            "cohort": "A",
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_06": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                21,
+                1,
+                26.733,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                258.043
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_07": {
+            "group": "with",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                3,
+                -1,
+                27.343,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                192.576
+              ]
+            ],
+            "cohort": "A",
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_08": {
+            "group": "side",
+            "speed_mps": 5,
+            "lanes": [
+              [
+                21,
+                1,
+                15.759,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                218.617
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_09": {
+            "group": "with",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                3,
+                -1,
+                38.412,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                203.645
+              ]
+            ],
+            "cohort": "A",
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_10": {
+            "group": "with",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                3,
+                -1,
+                49.391,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                214.624
+              ]
+            ],
+            "cohort": "A",
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_11": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                13,
+                -1,
+                5.203,
+                17.117
+              ],
+              [
+                3,
+                1,
+                68.25,
+                0.1
+              ],
+              [
+                117,
+                1,
+                23.21,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                0.1
+              ],
+              [
+                83,
+                1,
+                19.027,
+                0.1
+              ],
+              [
+                25,
+                -1,
+                0.1,
+                35.08
+              ],
+              [
+                333,
+                -1,
+                0.1,
+                18.694
+              ],
+              [
+                9,
+                1,
+                43.5,
+                0.1
+              ],
+              [
+                184,
+                1,
+                18,
+                0.1
+              ],
+              [
+                22,
+                -1,
+                0.1,
+                51.59
+              ],
+              [
+                331,
+                -1,
+                0.1,
+                21.9
+              ],
+              [
+                23,
+                -1,
+                0.1,
+                34.965
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_12": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                25,
+                -1,
+                15.956,
+                35.08
+              ],
+              [
+                333,
+                -1,
+                0.1,
+                18.694
+              ],
+              [
+                9,
+                1,
+                43.5,
+                0.1
+              ],
+              [
+                184,
+                1,
+                18,
+                0.1
+              ],
+              [
+                22,
+                -1,
+                0.1,
+                51.59
+              ],
+              [
+                331,
+                -1,
+                0.1,
+                21.9
+              ],
+              [
+                23,
+                -1,
+                0.1,
+                44.39
+              ],
+              [
+                277,
+                -1,
+                0.1,
+                18.294
+              ],
+              [
+                12,
+                -1,
+                0.1,
+                153.108
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 332,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_occluder_c_13": {
+            "group": "side",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                1,
+                -1,
+                81.666,
+                157.45
+              ],
+              [
+                67,
+                -1,
+                0.1,
+                19.831
+              ],
+              [
+                25,
+                -1,
+                0.1,
+                35.08
+              ],
+              [
+                333,
+                -1,
+                0.1,
+                18.694
+              ],
+              [
+                9,
+                1,
+                43.5,
+                0.1
+              ],
+              [
+                193,
+                1,
+                18.548,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                131,
+                1,
+                19.933,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                8.051
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 54,
+            "blueprints": [
+              "vehicle.carlamotors.european_hgv"
+            ]
+          },
+          "regional_target_c_14": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                1,
+                -1,
+                125.635,
+                157.45
+              ],
+              [
+                62,
+                -1,
+                0.1,
+                23.02
+              ],
+              [
+                2,
+                -1,
+                0.1,
+                42.17
+              ],
+              [
+                128,
+                -1,
+                0.1,
+                20.538
+              ],
+              [
+                21,
+                -1,
+                0.1,
+                34.81
+              ],
+              [
+                188,
+                -1,
+                0.1,
+                18.718
+              ],
+              [
+                9,
+                -1,
+                0.1,
+                43.5
+              ],
+              [
+                334,
+                -1,
+                0.1,
+                18.726
+              ],
+              [
+                25,
+                1,
+                35.08,
+                0.1
+              ],
+              [
+                75,
+                1,
+                19.849,
+                0.1
+              ],
+              [
+                1,
+                1,
+                157.45,
+                57.375
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 54,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_15": {
+            "group": "side",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                15,
+                1,
+                126.05,
+                0.1
+              ],
+              [
+                13,
+                -1,
+                0.1,
+                17.117
+              ],
+              [
+                3,
+                1,
+                68.25,
+                0.1
+              ],
+              [
+                117,
+                1,
+                23.21,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                26.397
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_16": {
+            "group": "side",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                15,
+                1,
+                159.015,
+                0.1
+              ],
+              [
+                13,
+                -1,
+                0.1,
+                17.117
+              ],
+              [
+                3,
+                1,
+                68.25,
+                0.1
+              ],
+              [
+                117,
+                1,
+                23.21,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                8.962
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_17": {
+            "group": "side",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                15,
+                1,
+                137.041,
+                0.1
+              ],
+              [
+                13,
+                -1,
+                0.1,
+                17.117
+              ],
+              [
+                3,
+                1,
+                68.25,
+                0.1
+              ],
+              [
+                139,
+                1,
+                18.966,
+                0.1
+              ],
+              [
+                21,
+                -1,
+                0.1,
+                34.81
+              ],
+              [
+                178,
+                -1,
+                0.1,
+                21.9
+              ],
+              [
+                22,
+                -1,
+                0.1,
+                2.616
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_b_18": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                22,
+                1,
+                37.862,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                190.004
+              ]
+            ],
+            "cohort": "B",
+            "junction_id": 171,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_19": {
+            "group": "side",
+            "speed_mps": 5,
+            "lanes": [
+              [
+                4,
+                1,
+                15.58,
+                0.1
+              ],
+              [
+                312,
+                1,
+                18.867,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                131,
+                1,
+                19.933,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                0.1
+              ],
+              [
+                83,
+                1,
+                19.027,
+                0.1
+              ],
+              [
+                25,
+                -1,
+                0.1,
+                35.08
+              ],
+              [
+                339,
+                -1,
+                0.1,
+                18.587
+              ],
+              [
+                10,
+                -1,
+                0.1,
+                60.556
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 306,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_b_20": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                22,
+                1,
+                15.817,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                212.049
+              ]
+            ],
+            "cohort": "B",
+            "junction_id": 171,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_21": {
+            "group": "side",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                4,
+                1,
+                48.54,
+                0.1
+              ],
+              [
+                312,
+                1,
+                18.867,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                20.47
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 306,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_22": {
+            "group": "side",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                4,
+                1,
+                103.573,
+                0.1
+              ],
+              [
+                318,
+                1,
+                18.138,
+                0.1
+              ],
+              [
+                23,
+                -1,
+                0.1,
+                44.39
+              ],
+              [
+                277,
+                -1,
+                0.1,
+                18.294
+              ],
+              [
+                12,
+                -1,
+                0.1,
+                66.105
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 306,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_23": {
+            "group": "side",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                4,
+                1,
+                147.615,
+                0.1
+              ],
+              [
+                312,
+                1,
+                18.867,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                131,
+                1,
+                19.933,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                36.285
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 306,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_24": {
+            "group": "with",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                15,
+                1,
+                181.087,
+                0.1
+              ],
+              [
+                13,
+                -1,
+                0.1,
+                17.117
+              ],
+              [
+                3,
+                1,
+                68.25,
+                15.854
+              ]
+            ],
+            "cohort": "A",
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_25": {
+            "group": "with",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                15,
+                1,
+                170.001,
+                0.1
+              ],
+              [
+                13,
+                -1,
+                0.1,
+                17.117
+              ],
+              [
+                3,
+                1,
+                68.25,
+                4.768
+              ]
+            ],
+            "cohort": "A",
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_a_26": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                15,
+                1,
+                203.062,
+                0.1
+              ],
+              [
+                13,
+                -1,
+                0.1,
+                17.117
+              ],
+              [
+                3,
+                1,
+                68.25,
+                0.1
+              ],
+              [
+                117,
+                1,
+                23.21,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                0.1
+              ],
+              [
+                61,
+                1,
+                23.02,
+                0.1
+              ],
+              [
+                1,
+                1,
+                157.45,
+                145.479
+              ]
+            ],
+            "cohort": "A",
+            "junction_id": 110,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_27": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                12,
+                1,
+                4.593,
+                0.1
+              ],
+              [
+                273,
+                1,
+                18.292,
+                0.1
+              ],
+              [
+                23,
+                1,
+                44.39,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                86.701
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 255,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_28": {
+            "group": "side",
+            "speed_mps": 5,
+            "lanes": [
+              [
+                23,
+                1,
+                38.191,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                183,
+                1,
+                18.477,
+                0.1
+              ],
+              [
+                9,
+                -1,
+                0.1,
+                43.5
+              ],
+              [
+                334,
+                -1,
+                0.1,
+                18.726
+              ],
+              [
+                25,
+                1,
+                35.08,
+                0.1
+              ],
+              [
+                85,
+                1,
+                18.759,
+                0.1
+              ],
+              [
+                2,
+                -1,
+                0.1,
+                42.17
+              ],
+              [
+                118,
+                -1,
+                0.1,
+                23.21
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                26.497
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 306,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_occluder_c_29": {
+            "group": "side",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                24,
+                1,
+                26.692,
+                0.1
+              ],
+              [
+                272,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                23,
+                1,
+                44.39,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                58.361
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 255,
+            "blueprints": [
+              "vehicle.carlamotors.european_hgv"
+            ]
+          },
+          "regional_target_c_30": {
+            "group": "side",
+            "speed_mps": 5,
+            "lanes": [
+              [
+                12,
+                1,
+                92.595,
+                0.1
+              ],
+              [
+                273,
+                1,
+                18.292,
+                0.1
+              ],
+              [
+                23,
+                1,
+                44.39,
+                0.1
+              ],
+              [
+                319,
+                1,
+                18.029,
+                0.1
+              ],
+              [
+                4,
+                -1,
+                0.1,
+                165.394
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 255,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_31": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                12,
+                1,
+                59.535,
+                0.1
+              ],
+              [
+                273,
+                1,
+                18.292,
+                0.1
+              ],
+              [
+                23,
+                1,
+                44.39,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                183,
+                1,
+                18.477,
+                0.1
+              ],
+              [
+                9,
+                -1,
+                0.1,
+                43.5
+              ],
+              [
+                355,
+                -1,
+                0.1,
+                22.08
+              ],
+              [
+                10,
+                -1,
+                0.1,
+                108.936
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 255,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_32": {
+            "group": "side",
+            "speed_mps": 5,
+            "lanes": [
+              [
+                12,
+                1,
+                125.562,
+                0.1
+              ],
+              [
+                273,
+                1,
+                18.292,
+                0.1
+              ],
+              [
+                23,
+                1,
+                44.39,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                131,
+                1,
+                19.933,
+                0.077
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 255,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_33": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                4,
+                1,
+                125.545,
+                0.1
+              ],
+              [
+                318,
+                1,
+                18.138,
+                0.1
+              ],
+              [
+                23,
+                -1,
+                0.1,
+                44.39
+              ],
+              [
+                277,
+                -1,
+                0.1,
+                18.294
+              ],
+              [
+                12,
+                -1,
+                0.1,
+                182.733
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 306,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_34": {
+            "group": "side",
+            "speed_mps": 5.8,
+            "lanes": [
+              [
+                12,
+                1,
+                81.609,
+                0.1
+              ],
+              [
+                273,
+                1,
+                18.292,
+                0.1
+              ],
+              [
+                23,
+                1,
+                44.39,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                9.685
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 255,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_35": {
+            "group": "side",
+            "speed_mps": 3.6,
+            "lanes": [
+              [
+                25,
+                -1,
+                4.964,
+                35.08
+              ],
+              [
+                333,
+                -1,
+                0.1,
+                18.694
+              ],
+              [
+                9,
+                1,
+                43.5,
+                0.1
+              ],
+              [
+                193,
+                1,
+                18.548,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                131,
+                1,
+                19.933,
+                0.1
+              ],
+              [
+                2,
+                1,
+                42.17,
+                0.1
+              ],
+              [
+                61,
+                1,
+                23.02,
+                0.1
+              ],
+              [
+                1,
+                1,
+                157.45,
+                138.342
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 332,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          },
+          "regional_target_c_36": {
+            "group": "side",
+            "speed_mps": 4.4,
+            "lanes": [
+              [
+                23,
+                1,
+                16.196,
+                0.1
+              ],
+              [
+                330,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                22,
+                1,
+                51.59,
+                0.1
+              ],
+              [
+                179,
+                1,
+                21.9,
+                0.1
+              ],
+              [
+                21,
+                1,
+                34.81,
+                0.1
+              ],
+              [
+                141,
+                1,
+                18.957,
+                0.1
+              ],
+              [
+                3,
+                -1,
+                0.1,
+                68.25
+              ],
+              [
+                13,
+                1,
+                17.117,
+                0.1
+              ],
+              [
+                15,
+                -1,
+                0.1,
+                49.78
+              ]
+            ],
+            "cohort": "C",
+            "junction_id": 306,
+            "blueprints": [
+              "vehicle.audi.a2",
+              "vehicle.lincoln.mkz_2020",
+              "vehicle.tesla.model3"
+            ]
+          }
+        }
+      }
+    },
+    "carla": {
+      "seed": 1201
+    }
+  }
+}

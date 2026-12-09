@@ -33,7 +33,8 @@ class SensorRig:
             if key in attributes and blueprint.has_attribute(key):
                 blueprint.set_attribute(key, str(attributes[key]))
         if blueprint.has_attribute("sensor_tick"):
-            blueprint.set_attribute("sensor_tick", str(self.fixed_delta_seconds))
+            sensor_tick = attributes.get("sensor_tick", self.fixed_delta_seconds)
+            blueprint.set_attribute("sensor_tick", str(sensor_tick))
         if blueprint.has_attribute("dropoff_general_rate"):
             blueprint.set_attribute("dropoff_general_rate", "0.0")
         if blueprint.has_attribute("noise_stddev"):

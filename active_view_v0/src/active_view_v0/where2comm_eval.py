@@ -288,6 +288,114 @@ class Where2commRuntime:
             "labels": pred_labels.detach().cpu().numpy().astype(np.int64),
         }
 
+    def infer_batch(
+        self, base_points: dict[str, list[np.ndarray]], uav_clouds: list[np.ndarray]
+    ) -> list[dict[str, np.ndarray]]:
+        """Run several UAV variants as separate samples of one forward pass.
+
+        ``base_points`` holds the shared per-frame base clouds (vehicle/rsu
+        lists, identical for every sample); ``uav_clouds[i]`` is sample i's UAV
+        cloud (already transformed into the Ego frame and clipped).  Returns
+        one prediction dict per sample, same format as :meth:`infer`.
+
+        The model itself is batch-aware (training collates multiple samples:
+        per-type ``batch_idxs`` lists the samples an agent type appears in and
+        ``record_len`` is indexed by sample).  Only ``post_process_airv2x``
+        assumes a single sample, so the batch outputs are sliced per sample
+        before post-processing.
+        """
+        torch = self.torch
+        if not uav_clouds:
+            raise ValueError("infer_batch needs at least one UAV cloud")
+        if not base_points.get("vehicle"):
+            raise ValueError("at least the Ego vehicle LiDAR is required")
+        sample_vehicle = list(base_points["vehicle"])
+        sample_rsu = list(base_points["rsu"])
+        batch_size = len(uav_clouds)
+
+        def _agent_entry(cloud_lists: list[list[np.ndarray]]) -> dict[str, Any]:
+            features = [
+                self.preprocessor.preprocess(cloud)
+                for clouds in cloud_lists
+                for cloud in clouds
+            ]
+            merged: dict[str, list[Any]] = {}
+            for feature in features:
+                for key, value in feature.items():
+                    merged.setdefault(key, []).extend(
+                        value if isinstance(value, list) else [value]
+                    )
+            collated = self.preprocessor.collate_batch(merged)
+            return {
+                "batch_merged_lidar_features_torch": _to_device(collated, self.device),
+                "batch_merged_cam_inputs": {},
+                "record_len": torch.tensor(
+                    [len(clouds) for clouds in cloud_lists],
+                    dtype=torch.int32,
+                    device=self.device,
+                ),
+                "batch_idxs": list(range(len(cloud_lists))),
+                "instance_voxel_mask": None,
+                "instance_valid_mask": None,
+            }
+
+        cav_content: dict[str, Any] = {
+            "vehicle": _agent_entry([sample_vehicle] * batch_size),
+            "rsu": _agent_entry([sample_rsu] * batch_size),
+            "drone": _agent_entry([[cloud] for cloud in uav_clouds]),
+        }
+        agents_per_sample = len(sample_vehicle) + len(sample_rsu) + 1
+        cav_content["record_len"] = torch.tensor(
+            [agents_per_sample] * batch_size,
+            dtype=torch.int32,
+            device=self.device,
+        )
+        identity = torch.eye(4, dtype=torch.float32, device=self.device)
+        cav_content["img_pairwise_t_matrix_collab"] = identity.reshape(
+            1, 1, 1, 4, 4
+        ).repeat(batch_size, self.max_cav, self.max_cav, 1, 1)
+        cav_content["pairwise_t_matrix_collab"] = cav_content[
+            "img_pairwise_t_matrix_collab"
+        ]
+
+        wrapper = {
+            "ego": {
+                **cav_content,
+                "anchor_box": self.anchor_box.to(self.device),
+                "transformation_matrix": identity,
+            }
+        }
+        with torch.no_grad(), _quiet_model(self.verbose_model):
+            output = self.model(cav_content)
+            predictions = []
+            for i in range(batch_size):
+                sample_output = {
+                    "psm": output["psm"][i : i + 1],
+                    "rm": output["rm"][i : i + 1],
+                }
+                if "obj" in output:
+                    sample_output["obj"] = output["obj"][i : i + 1]
+                result = self.postprocessor.post_process_airv2x(
+                    wrapper, {"ego": sample_output}
+                )
+                pred_boxes, pred_scores, pred_labels, _ = result
+                if pred_boxes is None:
+                    boxes_np = np.zeros((0, 8, 3), dtype=np.float32)
+                    scores_np = np.zeros((0,), dtype=np.float32)
+                    labels_np = np.zeros((0,), dtype=np.int64)
+                else:
+                    boxes_np = pred_boxes.detach().cpu().numpy().astype(np.float32)
+                    scores_np = pred_scores.detach().cpu().numpy().astype(np.float32)
+                    labels_np = pred_labels.detach().cpu().numpy().astype(np.int64)
+                predictions.append(
+                    {
+                        "boxes": boxes_np,
+                        "scores": scores_np,
+                        "labels": labels_np,
+                    }
+                )
+        return predictions
+
 
 def load_checkpoint_strict(
     model: Any,
@@ -363,6 +471,7 @@ def run_inference(
     overwrite: bool,
     limit_frames: int | None,
     limit_candidates: int | None,
+    batch_size: int = 1,
 ) -> Path:
     metadata, cfg, frames = _load_run(run_dir)
     planned_range = cfg["scoring"].get("detector_lidar_range")
@@ -429,65 +538,105 @@ def run_inference(
             )
             print(f"Dataset read OK: frame={frame_input.index}, GT={len(gt_corners)}, {readable}")
 
-        for variant in variants:
-            relative = Path("predictions") / variant / f"{frame_input.index:06d}.npz"
-            target = output_dir / relative
-            if target.is_file() and not overwrite:
-                prediction = _read_prediction(target)
-            else:
-                points_by_type = {key: list(value) for key, value in base_points.items()}
-                if variant != BASE_VARIANT:
-                    sensor_name = variant_to_sensor.get(variant, variant)
-                    if sensor_name not in frame["sensors"]:
-                        raise KeyError(
-                            f"frame {frame_input.index} has no UAV sensor {sensor_name} "
-                            f"for variant {variant}"
+        uav_variants = [variant for variant in variants if variant != BASE_VARIANT]
+        step = max(int(batch_size), 1)
+        groups: list[tuple[list[str], bool]] = [(variants[:1], False)]
+        for start in range(0, len(uav_variants), step):
+            groups.append((uav_variants[start : start + step], True))
+
+        for group_variants, uses_uav in groups:
+            targets = {
+                variant: output_dir
+                / Path("predictions")
+                / variant
+                / f"{frame_input.index:06d}.npz"
+                for variant in group_variants
+            }
+            pending = [
+                variant
+                for variant in group_variants
+                if not (targets[variant].is_file() and not overwrite)
+            ]
+            predictions: dict[str, dict[str, np.ndarray]] = {}
+            for variant in group_variants:
+                if variant not in pending:
+                    predictions[variant] = _read_prediction(targets[variant])
+            if pending:
+                if uses_uav:
+                    uav_clouds = []
+                    for variant in pending:
+                        sensor_name = variant_to_sensor.get(variant, variant)
+                        if sensor_name not in frame["sensors"]:
+                            raise KeyError(
+                                f"frame {frame_input.index} has no UAV sensor {sensor_name} "
+                                f"for variant {variant}"
+                            )
+                        uav_points = _load_sensor_points(
+                            frame_input.frame_dir, frame, sensor_name, ego_matrix
                         )
-                    uav_points = _load_sensor_points(
-                        frame_input.frame_dir, frame, sensor_name, ego_matrix
-                    )
-                    clipped_uav = _clip_points(uav_points, runtime.lidar_range)
-                    points_by_type["drone"] = [clipped_uav]
-                    if ordinal == 1:
-                        first_frame_input_counts[sensor_name] = int(len(clipped_uav))
-                prediction = runtime.infer(points_by_type)
+                        clipped_uav = _clip_points(uav_points, runtime.lidar_range)
+                        uav_clouds.append(clipped_uav)
+                        if ordinal == 1:
+                            first_frame_input_counts[sensor_name] = int(len(clipped_uav))
+                    batch_predictions = runtime.infer_batch(base_points, uav_clouds)
+                    for variant, prediction in zip(pending, batch_predictions):
+                        predictions[variant] = prediction
+                else:
+                    points_by_type = {
+                        key: list(value) for key, value in base_points.items()
+                    }
+                    predictions[pending[0]] = runtime.infer(points_by_type)
                 if first_forward_summary is None:
+                    first_variant = pending[0]
                     first_forward_summary = {
                         "frame": frame_input.index,
-                        "variant": variant,
-                        "prediction_count": int(len(prediction["boxes"])),
-                        "box_shape": list(prediction["boxes"].shape),
-                        "score_shape": list(prediction["scores"].shape),
-                        "label_shape": list(prediction["labels"].shape),
+                        "variant": first_variant,
+                        "batch_size": len(pending) if uses_uav else 1,
+                        "prediction_count": int(
+                            len(predictions[first_variant]["boxes"])
+                        ),
+                        "box_shape": list(predictions[first_variant]["boxes"].shape),
+                        "score_shape": list(predictions[first_variant]["scores"].shape),
+                        "label_shape": list(predictions[first_variant]["labels"].shape),
                     }
                     print(
                         "Model forward OK: "
-                        f"variant={variant}, predictions={len(prediction['boxes'])}, "
-                        f"boxes={tuple(prediction['boxes'].shape)}"
+                        f"variant={first_variant}"
+                        + (f" (+{len(pending) - 1} batched)" if len(pending) > 1 else "")
+                        + f", predictions={len(predictions[first_variant]['boxes'])}, "
+                        f"boxes={tuple(predictions[first_variant]['boxes'].shape)}"
                     )
-                target.parent.mkdir(parents=True, exist_ok=True)
-                np.savez_compressed(
-                    target,
-                    format=np.asarray(PREDICTION_FORMAT),
-                    boxes=prediction["boxes"],
-                    scores=prediction["scores"],
-                    labels=prediction["labels"],
-                    gt_boxes=gt_corners,
-                    gt_hwl=gt_hwl,
-                    gt_actor_ids=np.asarray(gt_ids, dtype=np.int64),
-                    gt_class_names=np.asarray(gt_classes),
-                    elapsed_s=np.asarray(frame_input.elapsed_s, dtype=np.float64),
+                for variant in pending:
+                    target = targets[variant]
+                    prediction = predictions[variant]
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    np.savez_compressed(
+                        target,
+                        format=np.asarray(PREDICTION_FORMAT),
+                        boxes=prediction["boxes"],
+                        scores=prediction["scores"],
+                        labels=prediction["labels"],
+                        gt_boxes=gt_corners,
+                        gt_hwl=gt_hwl,
+                        gt_actor_ids=np.asarray(gt_ids, dtype=np.int64),
+                        gt_class_names=np.asarray(gt_classes),
+                        elapsed_s=np.asarray(frame_input.elapsed_s, dtype=np.float64),
+                    )
+            for variant in group_variants:
+                index_records.append(
+                    {
+                        "keyframe_index": frame_input.index,
+                        "elapsed_s": frame_input.elapsed_s,
+                        "variant": variant,
+                        "path": str(
+                            Path("predictions")
+                            / variant
+                            / f"{frame_input.index:06d}.npz"
+                        ),
+                        "prediction_count": int(len(predictions[variant]["boxes"])),
+                        "gt_count": int(len(gt_corners)),
+                    }
                 )
-            index_records.append(
-                {
-                    "keyframe_index": frame_input.index,
-                    "elapsed_s": frame_input.elapsed_s,
-                    "variant": variant,
-                    "path": str(relative),
-                    "prediction_count": int(len(prediction["boxes"])),
-                    "gt_count": int(len(gt_corners)),
-                }
-            )
         print(
             f"[{ordinal:02d}/{len(frames):02d}] t={frame_input.elapsed_s:5.1f}s "
             f"GT={len(gt_corners)} variants={len(variants)}"
@@ -1094,6 +1243,7 @@ def evaluate_dataset(
     smoke_test: bool = False,
     movement_penalty_per_m: float = 0.0,
     utility_fp_penalty: float = 0.05,
+    batch_size: int = 1,
     evaluate_only: bool = False,
 ) -> Path:
     """Evaluate one regional collection and return the JSON report path."""
@@ -1134,6 +1284,7 @@ def evaluate_dataset(
             overwrite=overwrite,
             limit_frames=1 if smoke_test else limit_frames,
             limit_candidates=1 if smoke_test else limit_candidates,
+            batch_size=batch_size,
         )
         index_path = output_dir / "prediction_index.json"
         index_payload = json.loads(index_path.read_text(encoding="utf-8"))
@@ -1174,6 +1325,12 @@ def main() -> None:
     parser.add_argument("--verbose-model", action="store_true")
     parser.add_argument("--limit-frames", type=int, default=None)
     parser.add_argument("--limit-candidates", type=int, default=None)
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=1,
+        help="number of UAV variants forwarded as separate samples in one pass",
+    )
     parser.add_argument(
         "--smoke-test",
         action="store_true",

@@ -18,6 +18,7 @@ class VehicleRoute:
     actor: Any
     path: list[Any]
     color: str
+    waypoints: list[Any] | None = None
 
 
 class RegionalIntersectionScenario:
@@ -31,7 +32,14 @@ class RegionalIntersectionScenario:
     COLORS = {
         "regional_ego": "#f59e0b",
         "regional_car1": "#22c55e",
+        "regional_car2": "#0ea5e9",
         "regional_car3": "#3b82f6",
+        "regional_occluder_a_01": "#7f1d1d",
+        "regional_occluder_a_02": "#7f1d1d",
+        "regional_occluder_b_01": "#7f1d1d",
+        "regional_occluder_b_02": "#7f1d1d",
+        "regional_occluder_c_01": "#7f1d1d",
+        "regional_occluder_c_02": "#7f1d1d",
         "regional_cav2_blocker": "#ef4444",
         "regional_cav2_front_1": "#ec4899",
         "regional_cav2_front_2": "#db2777",
@@ -204,10 +212,10 @@ class RegionalIntersectionScenario:
         self._spawn_background(int(regional["background_vehicle_count"]))
 
     def _setup_lane_traffic(self, plan: dict) -> None:
-        from .lane_traffic import resolve_lanes, traffic_manager_path
+        from .lane_traffic import resolve_vehicle_route, traffic_manager_path
 
         carla_map = self.world.get_map()
-        routes = {role: resolve_lanes(carla_map, spec["lanes"])
+        routes = {role: resolve_vehicle_route(carla_map, spec)
                   for role, spec in plan["vehicles"].items()}
         # Retain CARLA's mutually exclusive native light groups and priorities.
         # Shorter cycles give transverse approaches a chance in a 60 s clip.
@@ -242,16 +250,23 @@ class RegionalIntersectionScenario:
                     raise ValueError(f"{role} does not leave its designated junction")
                 p = route[last_in_first_crossing + 1].transform.location
                 self._lane_crossings[role] = [float(p.x), float(p.y), float(p.z)]
-            self._spawn_cav(role, route, speed_difference=0.0, require_path=True,
-                            desired_speed_mps=spec["speed_mps"],
-                            blueprint_patterns=spec.get("blueprints"),
-                            tm_path=traffic_manager_path(route))
+            self._spawn_cav(
+                role,
+                route,
+                speed_difference=0.0,
+                require_path=True,
+                desired_speed_mps=spec["speed_mps"],
+                blueprint_patterns=spec.get("blueprints"),
+                tm_path=traffic_manager_path(route),
+            )
 
     @property
     def ego(self) -> Any:
         return self.routes["regional_ego"].actor
 
     def metadata(self) -> dict[str, Any]:
+        from .lane_traffic import compress_route_segments, route_junction_sequence
+
         return {
             "corridor": self.corridor.as_dict(),
             "routes": {
@@ -259,6 +274,8 @@ class RegionalIntersectionScenario:
                     "actor_id": int(item.actor.id),
                     "color": item.color,
                     "xyz": [[float(p.x), float(p.y), float(p.z)] for p in item.path],
+                    "junction_sequence": route_junction_sequence(item.waypoints or []),
+                    "lane_segments": compress_route_segments(item.waypoints or []),
                     **({"junction_exit_xyz": self._lane_crossings[role]}
                        if role in self._lane_crossings else {}),
                 }
@@ -410,10 +427,15 @@ class RegionalIntersectionScenario:
         )
         actor = self.world.try_spawn_actor(blueprint, transform)
         if actor is None:
-            message = f"failed to spawn {role}; its start point is occupied"
+            message = (
+                f"failed to spawn {role} ({blueprint.id}) at "
+                f"xyz=({start.location.x:.3f}, {start.location.y:.3f}, "
+                f"{start.location.z:.3f}), road_id={route[0].road_id}, "
+                f"lane_id={route[0].lane_id}"
+            )
             if required:
-                raise RuntimeError(message + "; choose another corridor_rank or reduce background traffic")
-            print(f"WARNING: {message}; continuing without this support vehicle")
+                raise RuntimeError(message)
+            print(f"WARNING: {message}; skipping optional support vehicle")
             return
         self.actors.append(actor)
         path = route_locations(route, spacing_m=2.0)
@@ -450,6 +472,7 @@ class RegionalIntersectionScenario:
             actor=actor,
             path=path,
             color=self.COLORS.get(role, "#64748b"),
+            waypoints=route,
         )
 
     def _configure_fixed_signal_plan(
