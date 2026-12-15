@@ -39,6 +39,16 @@ class SensorRig:
             blueprint.set_attribute("dropoff_general_rate", "0.0")
         if blueprint.has_attribute("noise_stddev"):
             blueprint.set_attribute("noise_stddev", "0.0")
+        # CARLA also has intensity-dependent dropoff, independent of the
+        # general dropoff rate. Only override it when explicitly requested:
+        # existing scene/ground sensor settings retain their historical default.
+        if "dropoff_zero_intensity" in attributes:
+            value = float(attributes["dropoff_zero_intensity"])
+            if not 0.0 <= value <= 1.0:
+                raise ValueError("dropoff_zero_intensity must be in [0, 1]")
+            if not blueprint.has_attribute("dropoff_zero_intensity"):
+                raise RuntimeError("CARLA LiDAR lacks dropoff_zero_intensity")
+            blueprint.set_attribute("dropoff_zero_intensity", str(value))
         actor = self.world.spawn_actor(blueprint, transform, attach_to=attach_to)
         data_queue: queue.Queue[Any] = queue.Queue(maxsize=3)
 
