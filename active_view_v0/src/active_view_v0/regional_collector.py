@@ -139,6 +139,17 @@ def collect_regional(
         ego_roi = cfg["scoring"]["ego_roi"]
         base_names = list(cfg["scoring"]["base_sensors"])
         candidate_names = [item["name"] for item in grid]
+        if len(grid) == 25 and set(base_names) == {"ego_lidar", "cav2_lidar", "rsu_lidar"}:
+            expected_mode_sensors = {
+                "uav_mode_hover_lidar",
+                "uav_mode_patrol_lidar",
+                "uav_mode_tracking_lidar",
+            }
+            if set(mode_sensor_names.values()) != expected_mode_sensors:
+                raise RuntimeError(
+                    "the compact seven-LiDAR 5x5 profile requires hover, patrol "
+                    "and tracking mode sensors"
+                )
         recorded_candidate_names = [_recorded_candidate_name(grid, cfg)]
         retained_sensor_names = sorted(
             set([*base_names, *recorded_candidate_names, *mode_sensor_names.values()])
