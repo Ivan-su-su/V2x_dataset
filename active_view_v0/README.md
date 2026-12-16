@@ -193,13 +193,12 @@ Town03 双路口片段，所有车辆均在记录开始前生成并由 Traffic M
 | 类别 | 传感器名 | 数量 | 用途 |
 |---|---|---:|---|
 | 地面 Base | `ego_lidar`, `cav2_lidar`, `rsu_lidar` | 3 | Where2comm 固定基础输入 |
-| 反事实 UAV | `uav_r0_c0` … `uav_r4_c4` | 25 | 最佳固定点和 detector oracle |
+| 固定 UAV 参考 | `uav_r2_c2` | 1 | 中心位置的固定视角基线 |
 | 真实轨迹 UAV | `uav_mode_hover_lidar`, `uav_mode_tracking_lidar`, `uav_mode_patrol_lidar` | 3 | 三种可部署飞行基线 |
 
 三种真实 UAV 都以 1 Hz 决策、10 Hz 连续插值移动：`hover` 固定悬停；`tracking`
 只用 Ego 位姿跟踪其前方区域，不读 GT；`patrol` 按预设航路巡逻，不读交通状态。
-最大速度为 15 m/s。25 个固定候选传感器不代表 25 架无人机，只用于同一时刻的反事实
-视点比较。
+最大速度为 15 m/s。完整 5×5 网格坐标仍保留在 metadata 中，供 UAV 运动规划和巡逻路径使用，但不再为其余 24 个位置创建或保存固定候选点云。
 
 ## 1. 先预览交通布局
 
@@ -531,7 +530,7 @@ python -m active_view_v0.regional_pipeline \
 ├── effective_config.yaml
 ├── metadata.json
 ├── manifest.jsonl
-├── geometry_scores.npz             # [16,25]反事实位置分数
+├── geometry_scores.npz             # [16,1]保留的固定参考视角分数
 ├── geometry_details.json           # 每个GT框的逐传感器点数
 ├── oracle_results.json             # 五种固定/动态策略
 ├── active_view_validation.png      # 分数热图与策略曲线
