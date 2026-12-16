@@ -139,15 +139,19 @@ def collect_regional(
         ego_roi = cfg["scoring"]["ego_roi"]
         base_names = list(cfg["scoring"]["base_sensors"])
         candidate_names = [item["name"] for item in grid]
+        recorded_candidate_names = [_recorded_candidate_name(grid, cfg)]
+        retained_sensor_names = sorted(
+            set([*base_names, *recorded_candidate_names, *mode_sensor_names.values()])
+        )
         missing = [
             name
-            for name in [*base_names, *candidate_names, *mode_sensor_names.values()]
+            for name in retained_sensor_names
             if name not in rig.streams
         ]
         if missing:
             raise RuntimeError(f"required sensor streams were not created: {missing}")
         metadata = {
-            "format_version": "active-view-regional-collection-v1.2",
+            "format_version": "active-view-regional-collection-v1.3",
             "map": world.get_map().name,
             "fixed_delta_seconds": float(carla_cfg["fixed_delta_seconds"]),
             # keyframe_interval_s remains the saved-frame interval for older
@@ -165,7 +169,16 @@ def collect_regional(
             "rsu_xyz": rsu_xyz,
             "grid_center_xyz": layout["grid_center_xyz"],
             "grid": grid,
+            # Keep all 25 grid coordinates for UAV path planning, but only
+            # record the configured initial candidate as a fixed LiDAR stream.
             "candidate_sensor_names": candidate_names,
+            "available_candidate_sensor_names": recorded_candidate_names,
+            "retained_sensor_names": retained_sensor_names,
+            "retained_lidar_count": len(retained_sensor_names),
+            "sensor_storage_profile": (
+                "compact_7_lidar_v1" if len(retained_sensor_names) == 7
+                else "compact_fixed_uav_v1"
+            ),
             "base_sensor_names": base_names,
             "ego_roi": ego_roi,
             "roi_mode": roi_mode,
@@ -570,6 +583,31 @@ def _encode_annotated_video(
     return output_path
 
 
+def _recorded_candidate_name(
+    grid: list[dict[str, Any]],
+    cfg: dict[str, Any],
+) -> str:
+    """Return the one fixed UAV candidate whose raw LiDAR is retained.
+
+    The full 5x5 grid remains available as geometry for UAVModePlanner. For
+    the compact 5x5 collection profile, only the central uav_r2_c2 point cloud
+    is written to disk.
+    """
+    if not grid:
+        raise ValueError("regional UAV grid is empty")
+    mode_cfg = cfg.get("regional", {}).get("uav_modes", {}) or {}
+    initial_name = str(mode_cfg.get("initial_candidate", grid[len(grid) // 2]["name"]))
+    available = {str(item["name"]) for item in grid}
+    if initial_name not in available:
+        raise ValueError(f"unknown initial UAV candidate: {initial_name}")
+    if len(grid) == 25 and initial_name != "uav_r2_c2":
+        raise ValueError(
+            "compact 5x5 collection retains only uav_r2_c2; "
+            f"set regional.uav_modes.initial_candidate to uav_r2_c2, got {initial_name}"
+        )
+    return initial_name
+
+
 def _spawn_regional_rig(
     rig: SensorRig,
     scenario: RegionalIntersectionScenario,
@@ -613,27 +651,17 @@ def _spawn_regional_rig(
         rsu_lidar_cfg,
     )
     uav_cfg = cfg["sensors"]["uav_lidar"]
-    for item in grid:
-        x, y, z = item["location"]
-        rig.add_lidar(
-            item["name"],
-            carla.Transform(carla.Location(x=float(x), y=float(y), z=float(z)), carla.Rotation()),
-            uav_cfg,
-        )
+    by_name = {str(item["name"]): item for item in grid}
+    initial_name = _recorded_candidate_name(grid, cfg)
+    x, y, z = by_name[initial_name]["location"]
+    initial_transform = carla.Transform(
+        carla.Location(x=float(x), y=float(y), z=float(z)),
+        carla.Rotation(),
+    )
+    # One fixed reference stream is retained; the full grid remains in
+    # metadata and is still used by the continuous mode planner.
+    rig.add_lidar(initial_name, initial_transform, uav_cfg)
     if mode_sensor_names:
-        initial_name = str(
-            cfg["regional"].get("uav_modes", {}).get(
-                "initial_candidate", grid[len(grid) // 2]["name"]
-            )
-        )
-        by_name = {str(item["name"]): item for item in grid}
-        if initial_name not in by_name:
-            raise ValueError(f"unknown initial UAV candidate: {initial_name}")
-        x, y, z = by_name[initial_name]["location"]
-        initial_transform = carla.Transform(
-            carla.Location(x=float(x), y=float(y), z=float(z)),
-            carla.Rotation(),
-        )
         for sensor_name in mode_sensor_names.values():
             rig.add_lidar(sensor_name, initial_transform, uav_cfg)
     if bool(cfg["regional"].get("save_overhead_rgb", True)):

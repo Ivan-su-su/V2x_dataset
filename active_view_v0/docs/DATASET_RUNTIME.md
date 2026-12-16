@@ -131,8 +131,10 @@ interface, not a sandbox for submitted third-party policy code.
 ## Offline Where2comm scene check
 
 Use the existing `regional_collector` with a full YAML (for a registered scene,
-`activeview preview` saves one as `effective_config.yaml`). The collector records
-the UAV grid; the single-UAV `offline_hover` mode does not record candidates.
+`activeview preview` saves one as `effective_config.yaml`). The collector keeps
+the full 5x5 grid in metadata for path planning, but records only the central
+`uav_r2_c2` fixed-reference LiDAR plus the three moving hover/tracking/patrol
+LiDAR streams. The single-UAV `offline_hover` mode does not record candidates.
 Set `output.root` in the full YAML to choose the collection directory.
 
 ```bash
@@ -227,8 +229,9 @@ Qualification requires all 600 frames, 7–20 detector vehicle GTs per frame,
 Ego and Car2 progress on their routes, and a completed crossing by at least
 one designated side vehicle at each configured side approach junction.
 Inspect the reported frame indices and route progress if the run fails.
-Only after it passes, collect the 25 UAV candidate streams with the existing
-collector and use the same check on the full output:
+Only after it passes, collect the compact seven-LiDAR profile (three ground
+streams, the fixed `uav_r2_c2` reference, and three UAV mode streams) with the
+existing collector and use the same check on the full output:
 
 ```bash
 python -m active_view_v0.regional_collector --config /path/to/offline_hover/pilot_60s_001/effective_config.yaml --run-name scene_0007_grid_60s_001

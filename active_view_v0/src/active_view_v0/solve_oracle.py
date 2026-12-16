@@ -52,8 +52,15 @@ def solve(
     elapsed_s = np.asarray(arrays["elapsed_s"], dtype=np.float64)
     score_span = scores.max(axis=1) - scores.min(axis=1)
     near_best_count = np.sum(scores >= scores.max(axis=1, keepdims=True) - 1e-5, axis=1)
+    grid_by_name = {str(item["name"]): item for item in metadata["grid"]}
+    unknown_candidates = sorted(set(names).difference(grid_by_name))
+    if unknown_candidates:
+        raise ValueError(f"geometry scores reference candidates absent from metadata grid: {unknown_candidates}")
     coords = np.asarray(
-        [[item["offset_forward_m"], item["offset_right_m"]] for item in metadata["grid"]],
+        [
+            [grid_by_name[name]["offset_forward_m"], grid_by_name[name]["offset_right_m"]]
+            for name in names
+        ],
         dtype=np.float64,
     )
     center = closest_to_origin(coords)

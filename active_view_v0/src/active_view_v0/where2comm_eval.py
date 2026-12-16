@@ -14,6 +14,7 @@ import numpy as np
 
 from .config import load_config
 from .oracle import constrained_oracle, per_frame_oracle
+from .sensor_contract import available_candidate_sensor_names
 from .uav_modes import (
     aggregate_scores_by_window,
     build_decision_windows,
@@ -477,7 +478,7 @@ def run_inference(
     planned_range = cfg["scoring"].get("detector_lidar_range")
     if planned_range is not None and not np.allclose(runtime.lidar_range, planned_range):
         raise ValueError("Where2comm checkpoint LiDAR range differs from the scene's validated range")
-    candidates = list(metadata["candidate_sensor_names"])
+    candidates = available_candidate_sensor_names(metadata)
     if base_sensors is None:
         base_sensors = list(cfg["scoring"]["base_sensors"])
     mode_sensor_names = {
@@ -829,8 +830,12 @@ def evaluate_cached(
             "fp_penalty": float(utility_fp_penalty),
             "uses_ground_truth": True,
             "interpretation": (
-                "diagnostic oracle only; dense frame utilities are averaged inside "
-                "each decision window before speed-constrained planning"
+                (
+                    "diagnostic oracle only; dense frame utilities are averaged inside "
+                    "each decision window before speed-constrained planning"
+                    if len(candidates) > 1
+                    else "single retained fixed reference only; dynamic comparisons use the recorded mode-specific LiDAR streams"
+                )
             ),
         },
         "movement": {
@@ -845,7 +850,18 @@ def evaluate_cached(
         "best_fixed_candidate": best_candidate,
         "strategies": strategies,
         "all_fixed": fixed_metrics,
-        "verdict": detector_verdict(transfer_passed, dynamic, reference),
+        "verdict": (
+            detector_verdict(transfer_passed, dynamic, reference)
+            if len(candidates) > 1
+            else {
+                "code": "FIXED_REFERENCE_ONLY",
+                "reason": (
+                    "Compact storage retains one fixed UAV candidate. Compare the "
+                    "recorded hover, tracking and patrol LiDAR streams directly; "
+                    "a 25-position detector oracle is unavailable."
+                ),
+            }
+        ),
     }
     report_path = output_dir / "where2comm_report.json"
     report_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")

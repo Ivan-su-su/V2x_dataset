@@ -50,28 +50,41 @@ def build_report(run_dir: str | Path) -> tuple[Path, Path]:
         "speed_constrained_over_center": _relative(constrained_reward, center_reward),
     }
     validation = cfg.get("regional", {}).get("validation", {})
-    scene_health = _scene_health(
-        scores,
-        elapsed,
-        target_counts,
-        base_visible_counts,
-        max_binary_gain,
-        early_end_s=float(validation.get("early_end_s", 14.0)),
-        late_start_s=float(validation.get("late_start_s", 16.0)),
-        minimum_late_targets=int(validation.get("minimum_late_targets", 6)),
-        minimum_rescue_frames=int(validation.get("minimum_rescue_frames_per_phase", 2)),
-        minimum_row_shift=int(validation.get("minimum_directional_row_shift", 2)),
-    )
-    if scene_health["passed"]:
-        verdict, reason = _judge(
-            informative_fraction,
-            relative["per_frame_over_best_fixed"],
-            relative["speed_constrained_over_best_fixed"],
-            int(per_frame["switch_count"]),
-        )
+    if scores.shape[1] < 2:
+        scene_health = {
+            "passed": False,
+            "candidate_count": int(scores.shape[1]),
+            "failures": [
+                "Only one fixed UAV LiDAR candidate is retained; the 5x5 fixed-view "
+                "oracle is intentionally unavailable. Use the recorded hover, "
+                "tracking and patrol streams for movement comparisons."
+            ],
+        }
+        verdict = "FIXED_REFERENCE_ONLY"
+        reason = scene_health["failures"][0]
     else:
-        verdict = "SCENE_NOT_INFORMATIVE"
-        reason = "; ".join(scene_health["failures"])
+        scene_health = _scene_health(
+            scores,
+            elapsed,
+            target_counts,
+            base_visible_counts,
+            max_binary_gain,
+            early_end_s=float(validation.get("early_end_s", 14.0)),
+            late_start_s=float(validation.get("late_start_s", 16.0)),
+            minimum_late_targets=int(validation.get("minimum_late_targets", 6)),
+            minimum_rescue_frames=int(validation.get("minimum_rescue_frames_per_phase", 2)),
+            minimum_row_shift=int(validation.get("minimum_directional_row_shift", 2)),
+        )
+        if scene_health["passed"]:
+            verdict, reason = _judge(
+                informative_fraction,
+                relative["per_frame_over_best_fixed"],
+                relative["speed_constrained_over_best_fixed"],
+                int(per_frame["switch_count"]),
+            )
+        else:
+            verdict = "SCENE_NOT_INFORMATIVE"
+            reason = "; ".join(scene_health["failures"])
     payload: dict[str, Any] = {
         "verdict": verdict,
         "reason": reason,

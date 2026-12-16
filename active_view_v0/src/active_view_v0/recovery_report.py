@@ -15,6 +15,34 @@ def build_recovery_report(run_dir: str | Path) -> tuple[Path, Path]:
     run_dir = Path(run_dir).expanduser().resolve()
     cfg = load_config(run_dir / "effective_config.yaml")
     arrays = np.load(run_dir / "geometry_scores.npz", allow_pickle=False)
+    metadata = json.loads((run_dir / "metadata.json").read_text(encoding="utf-8"))
+    if int(np.asarray(arrays["scores"]).shape[1]) < 2:
+        payload: dict[str, Any] = {
+            "verdict": "FIXED_REFERENCE_ONLY",
+            "reason": (
+                "Only one fixed UAV candidate LiDAR is retained. The fixed-grid "
+                "recovery oracle cannot compare alternative viewpoints; use the "
+                "recorded hover, tracking and patrol mode streams instead."
+            ),
+            "scope": "target_recovery_geometry_proxy_not_detector_AP",
+            "candidate_count": int(np.asarray(arrays["scores"]).shape[1]),
+            "available_candidate_sensor_names": metadata.get(
+                "available_candidate_sensor_names", metadata.get("candidate_sensor_names", [])
+            ),
+            "uav_mode_sensor_names": metadata.get("uav_mode_sensor_names", {}),
+        }
+        json_path = run_dir / "recovery_report.json"
+        text_path = run_dir / "recovery_report.txt"
+        json_path.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
+        text_path.write_text(
+            "ActiveView recovery report\n"
+            "===========================\n"
+            f"Verdict: {payload['verdict']}\n"
+            f"Reason: {payload['reason']}\n",
+            encoding="utf-8",
+        )
+        print(text_path.read_text(encoding="utf-8"))
+        return json_path, text_path
     details = json.loads((run_dir / "geometry_details.json").read_text(encoding="utf-8"))
     metrics = json.loads(
         (run_dir / "recovery_path_binary_metrics.json").read_text(encoding="utf-8")

@@ -67,10 +67,10 @@ def expand_window_path(path: Iterable[int], windows: DecisionWindows) -> np.ndar
 class UAVModePlanner:
     """Generate continuous hover, Ego-tracking and patrol baselines.
 
-    Decisions target reachable grid points at 1 Hz. Sensor locations are
-    linearly interpolated at the dense collection rate, so CARLA records three
-    physically moving LiDAR streams in addition to the 25 counterfactual fixed
-    candidates used by the detector oracle.
+    Decisions target reachable grid points at 1 Hz. The full 5x5 grid remains
+    the motion-planning coordinate set, but only the configured initial fixed
+    candidate is recorded as a static reference. The three mode-specific
+    LiDAR streams (hover, tracking and patrol) are recorded separately.
     """
 
     MODE_NAMES = ("hover", "tracking", "patrol")

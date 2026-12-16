@@ -9,6 +9,7 @@ import numpy as np
 
 from .config import load_config
 from .geometry import points_in_oriented_box, transform_points
+from .sensor_contract import available_candidate_sensor_names
 
 
 def score_dataset(
@@ -17,7 +18,7 @@ def score_dataset(
     base_sensors: list[str] | tuple[str, ...] | None = None,
     output_dir: str | Path | None = None,
 ) -> Path:
-    """Score every UAV candidate against one selected ground-agent base.
+    """Score every retained fixed UAV candidate against one selected ground-agent base.
 
     ``base_sensors`` and ``output_dir`` are optional so the historical command
     keeps writing the usual top-level files.  Base ablations pass both options
@@ -32,7 +33,7 @@ def score_dataset(
     metadata = _read_json(run_dir / "metadata.json")
     cfg = load_config(run_dir / "effective_config.yaml")
     scoring_cfg = cfg["scoring"]
-    candidate_names = list(metadata["candidate_sensor_names"])
+    candidate_names = available_candidate_sensor_names(metadata)
     base_names = (
         list(scoring_cfg["base_sensors"])
         if base_sensors is None

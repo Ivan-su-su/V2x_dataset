@@ -6,6 +6,7 @@ on:
       - main
       - codex/fixed-signals-40s
       - codex/dataset-runtime-framework
+      - feat/open-loop-ground-replay
   pull_request:
     paths:
       - "active_view_v0/**"
