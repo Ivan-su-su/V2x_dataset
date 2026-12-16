@@ -530,7 +530,7 @@ python -m active_view_v0.regional_pipeline \
 ├── effective_config.yaml
 ├── metadata.json
 ├── manifest.jsonl
-├── geometry_scores.npz             # [16,1]保留的固定参考视角分数
+├── geometry_scores.npz             # compact: [T,1]; legacy full-grid: [T,25]
 ├── geometry_details.json           # 每个GT框的逐传感器点数
 ├── oracle_results.json             # 五种固定/动态策略
 ├── active_view_validation.png      # 分数热图与策略曲线

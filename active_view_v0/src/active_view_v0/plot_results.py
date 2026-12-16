@@ -25,7 +25,7 @@ def plot(run_dir: str | Path) -> Path:
     image = axes[0].imshow(scores, aspect="auto", cmap="viridis", origin="lower")
     axes[0].plot(per_frame, np.arange(len(elapsed)), "w.-", label="per-frame oracle")
     axes[0].plot(constrained, np.arange(len(elapsed)), "r.-", label="speed-constrained")
-    axes[0].set_xlabel("candidate index (row-major 5x5 grid)")
+    axes[0].set_xlabel("recorded fixed-candidate index (compact profile: central reference only)")
     axes[0].set_ylabel("keyframe")
     axes[0].legend(loc="upper right")
     figure.colorbar(image, ax=axes[0], label="geometry score")
