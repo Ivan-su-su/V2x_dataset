@@ -13,6 +13,7 @@ from typing import Any, Iterator
 from .dataset_runtime import Tick
 from .dataset_scene import DatasetScene
 from .geometry import transform_record
+from .ground_replay import GroundTrajectory, RecordedGroundScenario
 from .regional_collector import _collect_gt
 from .regional_layout import build_regional_layout, resolve_regional_corridor
 from .regional_scenario import RegionalIntersectionScenario
@@ -93,6 +94,9 @@ class CarlaEpisode:
             self.poll()
 
     def tick(self, index: int, uav_xyz: tuple[float, float, float]) -> Tick:
+        apply_ground_frame = getattr(self.scenario, "apply_frame", None)
+        if apply_ground_frame is not None:
+            apply_ground_frame(index)
         if self._last_uav != uav_xyz:
             response = self.client.apply_batch_sync([
                 self.carla.command.ApplyTransform(self.uav.id, self._transform(uav_xyz))
@@ -108,13 +112,18 @@ class CarlaEpisode:
                          ego_roi=scoring["ego_roi"], regional_roi=self.layout["evaluation_roi"])
         ignored = set(scoring["ignore_roles"])
         gt = [item for item in gt if item["role_name"] not in ignored]
+        actor_states = self.scenario.actor_states()
+        states_by_actor_id = {state["actor_id"]: state for state in actor_states}
         for item in gt:
+            actor_state = states_by_actor_id.get(item["actor_id"])
+            if actor_state is not None:
+                item["velocity_world"] = list(actor_state["velocity"])
             item["logical_actor_id"] = self._actor_names.get(item["actor_id"], f"unmanaged:{item['actor_id']}")
         actors = {
             self._actor_names[state["actor_id"]]: {
                 key: state[key] for key in ("type_id", "location", "rotation", "velocity")
             }
-            for state in self.scenario.actor_states()
+            for state in actor_states
         }
         signals = {
             self._signals[signal["traffic_light_id"]]: {
@@ -140,7 +149,11 @@ class CarlaEpisode:
 
 
 @contextmanager
-def start_episode(scene: DatasetScene) -> Iterator[tuple[CarlaEpisode, dict]]:
+def start_episode(
+    scene: DatasetScene,
+    *,
+    recording_dir: str | os.PathLike[str] | None = None,
+) -> Iterator[tuple[CarlaEpisode, dict]]:
     import carla
 
     cfg = scene.config
@@ -155,6 +168,7 @@ def start_episode(scene: DatasetScene) -> Iterator[tuple[CarlaEpisode, dict]]:
     world = client.get_world()
     original = world.get_settings()
     tm = scenario = rig = None
+    trajectory = None
     try:
         settings = world.get_settings()
         settings.synchronous_mode = True
@@ -170,25 +184,46 @@ def start_episode(scene: DatasetScene) -> Iterator[tuple[CarlaEpisode, dict]]:
         if carla_map.name.rsplit("/", 1)[-1] != target_map:
             raise RuntimeError(f"expected map {target_map}, got {carla_map.name}")
         world.set_weather(weather_parameters(cfg, carla))
-        tm = client.get_trafficmanager(tm_port)
-        tm.set_synchronous_mode(True)
-        tm.set_random_device_seed(int(carla_cfg["seed"]))
         regional = cfg["regional"]
         corridor = resolve_regional_corridor(carla_map, regional)
         layout = build_regional_layout(corridor, cfg)
-        scenario = RegionalIntersectionScenario(client, world, tm, effective, corridor)
+        if recording_dir is None:
+            tm = client.get_trafficmanager(tm_port)
+            tm.set_synchronous_mode(True)
+            tm.set_random_device_seed(int(carla_cfg["seed"]))
+            scenario = RegionalIntersectionScenario(client, world, tm, effective, corridor)
+        else:
+            trajectory = GroundTrajectory.load(
+                recording_dir,
+                expected_dt=scene.dt,
+                expected_map=str(carla_cfg["map"]),
+                expected_frames=scene.frame_count,
+                required_roles=regional["agent_sensors"].keys(),
+            )
+            scenario = RecordedGroundScenario(
+                carla,
+                client,
+                world,
+                trajectory,
+                required_roles=regional["agent_sensors"].keys(),
+            )
         scenario.setup()
         rig = SensorRig(world, scene.dt)
         episode = CarlaEpisode(carla, client, world, scenario, rig, scene, layout)
         episode.warm_up()
+        scenario_metadata = scenario.metadata() if hasattr(scenario, "metadata") else {}
         yield episode, {
             "server_version": client.get_server_version(),
             "client_version": client.get_client_version(),
             "map": carla_map.name,
             "opendrive_sha256": hashlib.sha256(carla_map.to_opendrive().encode()).hexdigest(),
             "corridor": corridor.as_dict(),
-            **({"routes": scenario.metadata()["routes"]} if regional.get("lane_traffic") else {}),
-            "carla_host": host, "carla_port": port, "traffic_manager_port": tm_port,
+            **({"routes": scenario_metadata.get("routes", {})} if regional.get("lane_traffic") else {}),
+            "ground_motion_mode": "recorded_open_loop" if trajectory is not None else "traffic_manager",
+            **({"ground_trajectory": trajectory.summary} if trajectory is not None else {}),
+            "carla_host": host,
+            "carla_port": port,
+            **({"traffic_manager_port": tm_port} if tm is not None else {}),
         }
     finally:
         if rig is not None:

@@ -109,3 +109,116 @@ bash scripts/collect_town05_60s.sh 001 023 004 024 007 025 014 026 015 027
 同时报 R50、相对 `best_fixed` 的差值，以及 A/B 两段实际补回的目标 ID。先验证
 地面代理是否确实漏检 B；目标超出 UAV 起点射程，并不意味着地面代理也看不到。
 Where2comm 仍使用共享配置的 `detector_lidar_range: [-140.8, -40.0, -3.0, 140.8, 40.0, 1.0]`。
+
+五个 scene.yaml 共用 configs/town05_fixed_grid_base.yaml；每个场景文件只覆盖 A/B/C 目标车辆路线与 CARLA seed，公共 ROI、CAV、RSU、传感器和评价配置集中维护。
+
+## 固定世界坐标区域巡逻场景（0028–0032）
+
+新增五条 fixed_grid 场景，使用同一 300 × 300 m 世界坐标评价区域，3 CAV、3 RSU、1 UAV，60 秒 / 10 Hz / 600 帧。它们与前面 Ego-centric 场景独立，不改变 0001–0027 的配置。
+
+| Scene | A / J838 | B / J1722 | C / J2086 | 目标车辆数 | 交通变体 |
+|---|---:|---:|---:|---:|---|
+| 0028 | 6 | 6 | 6 | 18 | 均衡三区域 |
+| 0029 | 8 | 5 | 5 | 18 | A 区密集 |
+| 0030 | 5 | 8 | 5 | 18 | B 区密集 |
+| 0031 | 5 | 5 | 8 | 18 | C 区密集 |
+| 0032 | 8 | 8 | 8 | 24 | 三区域高密度重叠 |
+
+三个目标区的计划到达时间窗分别为 A 6–15 s、B 22–39 s、C 31–55 s。CAV 路线为：
+
+- Ego：J396 → J53 → J1126 → J1292（复用 scene_0001 已有路线子序列）
+- CAV-1：J396 → J838 → J562 → J1722
+- CAV-2：J1292 → J1574 → J2086
+
+配置通过 route_junctions 声明有序路口约束。采集前必须连接 CARLA 0.9.16 Town05，由 resolve_junction_route() 在实际地图上解析连续 Driving waypoints；实际 road/lane/s 段保存在 metadata.json 的 scenario.routes.*.lane_segments 中。不能把 junction chain 本身当作已经通过 OpenDRIVE 检查。
+
+### 预检与采集
+
+在 active_view_v0 仓库根目录、CARLA Town05 已加载时：
+
+```bash
+python scripts/check_fixed_grid_scenes.py \
+  --host 127.0.0.1 \
+  --port 2000 \
+  --output reports/fixed_grid_preflight.json
+
+# 五条场景各做 10 秒冒烟采集（每条 100 帧）
+BATCH="smoke_$(date +%Y%m%d_%H%M%S)"
+for n in 0028 0029 0030 0031 0032; do
+  python -m active_view_v0.regional_collector \
+    --scene "Town05/scene_${n}" \
+    --batch "$BATCH" \
+    --duration-s 10 \
+    --overwrite
+done
+
+# 五条场景完整采集（每条 600 帧）
+BATCH="$(date +%Y%m%d_%H%M%S)"
+for n in 0028 0029 0030 0031 0032; do
+  python -m active_view_v0.regional_collector \
+    --scene "Town05/scene_${n}" \
+    --batch "$BATCH"
+done
+```
+
+预检应检查有向路线顺序、最小 9 m 起点间距、传感器位置和 600 帧时钟。10 秒冒烟采集只检查生成/传感器/写盘，不用于判断 B/C 目标窗或完整 GT 密度。正式 60 秒采集后检查每条 collection_status.json、dataset_health.json 和 600 个 frame 记录。
+
+固定区目标车的 nominal waypoint 可能位于道路起点或与静态场景碰撞；不能把 OpenDRIVE 路线连通等同于实际可生成。采集尝试原始点、原车道上游点及同一已解析路线的前向非路口点（最多 48 m，不能跳过目标路口，需保留最短路线长度）。同向同车道的目标车起点与已存在车辆至少相距 9 m；相邻车道由 CARLA 实际碰撞检测决定是否可生成。实际偏移与生成高度记录在 metadata.json 中。10 秒实采用于验证 Actor 生成；几何预检本身不证明物理可生成。修正起点可能改变原定 A/B/C 到达时间，完整采集后必须核对实际时序。
+
+## 固定区域高密度遮挡场景 v2（0033–0037）
+
+0028–0032 保留为第一版采集记录，不覆盖其配置或数据。第二版注册为 0033–0037，使用同一固定 300 × 300 m ROI、3 CAV、3 RSU、1 UAV；60 s / 10 Hz / 600 帧。每个场景共配置 42 辆 GT 计分车辆（36 辆乘用车 + 6 辆 HGV），0037 配置 48 辆（42 辆乘用车 + 6 辆 HGV）；每个目标区、每个 approach 各有一辆移动 HGV 遮挡车。HGV 既计入评价 GT，也完整保存在 `ground_actors`，因此 open-loop 能同时复现遮挡和遮挡车自身的检测标签。
+
+| Scene | A / J838 | B / J1722 | C / J2086 | GT 计分车辆 | 其中乘用车目标 | HGV 遮挡车 | 设计 |
+|---|---:|---:|---:|---:|---:|---:|---|
+| 0033 | 14 | 14 | 14 | 42 | 36 | 6 | 均衡三区域 |
+| 0034 | 18 | 12 | 12 | 42 | 36 | 6 | A 区密集 |
+| 0035 | 12 | 18 | 12 | 42 | 36 | 6 | B 区密集 |
+| 0036 | 12 | 12 | 18 | 42 | 36 | 6 | C 区密集 |
+| 0037 | 16 | 16 | 16 | 48 | 42 | 6 | 三区域高密度重叠 |
+
+车辆分布在两个有向 approach 上，同车道起点间隔按 12 m 设计，以避免 2 m waypoint 离散化后落到 9 m 生成间距门槛以下；全部按真实 OpenDRIVE 路线行驶，不使用 teleport 或运行中脚本生成。每个目标区的车辆总数包含 2 辆 HGV 和其后的乘用车队；HGV 前置约 15 m，真实制造移动遮挡。**HGV 仍计入 GT**，避免检测器识别出遮挡车却被错误记为 false positive；只有 3 台感知 CAV 被 `scoring.ignore_roles` 排除。
+
+| 目标区 | Junction | 目标车速度 | 起点距路口 | 预计到达窗口 | HGV 起点距路口 |
+|---|---:|---:|---:|---:|---:|
+| A | 838 | 7 m/s | 30–126 m | 4–19 s | 15 m |
+| B | 1722 | 5 m/s | 110–206 m | 22–42 s | 95 m |
+| C | 2086 | 5 m/s | 155–251 m | 31–51 s | 140 m |
+
+密度验收改为每帧 30–40 个 GT，至少 80% 帧落入区间，中位数 32–40。按第一版实测占用比例线性外推，42 辆目标车的均值约 32–34，48 辆约 38.5；这只是选车数量的设计估算，不能替代真实预览和实采统计。
+
+### 先预览，暂不采集
+
+已有 `activeview preview` 接口已扩展为 fixed-grid-aware：显示准确的 300 × 300 m 固定 ROI、3 个 RSU、中央 UAV 初始网格、A/B/C 路口、3 条 CAV 路线、HGV 遮挡车路线，以及 7 个时间点的车辆位置。它仍然调用原来的 `dataset_cli preview` / `regional_preview.preview`，没有新增另一套预览程序。
+
+在 CARLA Town05 已加载的服务器上：
+
+```bash
+cd /mnt/disk_4/suyi/V2x_dataset_runtime/active_view_v0
+git pull --ff-only origin feat/open-loop-ground-replay
+export PYTHONPATH="$PWD/src:$PWD${PYTHONPATH:+:$PYTHONPATH}"
+
+export ACTIVEVIEW_DATA_ROOT=/mnt/disk_4/suyi/datasets/active_view_v1
+export ACTIVEVIEW_CARLA_HOST=127.0.0.1
+export ACTIVEVIEW_CARLA_PORT=2100
+export ACTIVEVIEW_TM_PORT=8001
+
+python scripts/check_fixed_grid_scenes.py \
+  --host 127.0.0.1 --port 2100 \
+  --output reports/fixed_grid_dense_preflight.json
+
+export RUN_ID="dense_preview_$(date +%Y%m%d_%H%M%S)"
+bash scripts/preview_town05.sh 033 034 035 036 037
+```
+
+预览结果位于：
+
+```
+$ACTIVEVIEW_DATA_ROOT/Town05/scene_0033/preview/$RUN_ID/
+...
+$ACTIVEVIEW_DATA_ROOT/Town05/scene_0037/preview/$RUN_ID/
+```
+
+检查每个目录的 `global_bev_annotated_timeline.png`、`global_bev_sensor_ranges_timeline.png`、`global_bev_rgb_annotated_timeline.png`、`scene_metadata.json` 和 `preview_motion_report.txt`。重点验收 A/B/C 在世界坐标中的象限位置是否相邻、HGV 是否在目标车队前方、车队是否按预期依次进入三个区域，以及 CAV/RSU 是否存在可由 UAV 视角恢复的遮挡。
+
+**此阶段只运行 preflight 和 preview，不要执行采集命令。** 先根据预览图确认象限关系和车辆流，再决定是否微调路线、车速、起点距离及 HGV 位置。

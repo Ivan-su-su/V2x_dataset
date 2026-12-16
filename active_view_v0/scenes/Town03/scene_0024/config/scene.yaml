@@ -1,0 +1,627 @@
+# Frozen directed OpenDRIVE lane segments; no runtime route inference.
+schema_version: 1
+scene_id: "Town03/scene_0024"
+family_id: "town03_patrol_southwest_l_turn"
+baseline_yaml: "../../../../configs/town03_fixed_grid_base.yaml"
+uav_initial_world_xyz: [-90,-100,40]
+overrides:
+  fixed_grid:
+    center_world_xyz: [-90,-100,0]
+    rsus:
+      - {"name":"rsu_lidar","world_xyz":[-132.553,-139.151,7.803]}
+      - {"name":"rsu2_lidar","world_xyz":[-67.993,-59.965,6.278]}
+      - {"name":"rsu3_lidar","world_xyz":[-71.919,-210.499,7]}
+  regional:
+    junction_1_id: 1682
+    junction_2_id: 1469
+    lane_traffic:
+      layout:
+        grid_center_world_xyz: [-90,-100,0]
+        rsu_world_xyz: [-132.553,-139.151,7.803]
+      junction_ids: [103,356,576,655,730,861,1082,1205,1221,1469,1654,1669,1682,1736,1820,1901]
+      vehicles:
+        regional_ego:
+          group: "ego"
+          speed_mps: 5
+          lanes:
+            - [28,2,7,0.06]
+            - [1691,2,13.48,0.06]
+            - [25,-2,0.06,2.27]
+            - [1608,-2,0.06,17.69042]
+            - [1608,-1,17.81042,49.93292]
+            - [61,-1,0.06,21.63]
+            - [925,-1,0.06,17.05742]
+            - [3,3,114.45,0.06]
+            - [742,3,25.96,0.06]
+            - [2,3,104.33,11.97657]
+        regional_car2:
+          group: "car2"
+          speed_mps: 4.6
+          lanes:
+            - [20,1,56,0.06]
+            - [800,1,27.18043,0.06]
+            - [2,2,104.33,0.06]
+            - [667,2,32.74,0.06]
+            - [1,2,50.85,0.06]
+            - [588,2,25.67,0.06]
+            - [0,2,43.35,26.034]
+        regional_car3:
+          group: "car2"
+          speed_mps: 5.5
+          lanes:
+            - [28,3,67,0.06]
+            - [1691,3,13.48,0.06]
+            - [25,-3,0.06,2.27]
+            - [1577,-3,0.06,33.17042]
+            - [38,-5,0.06,1.63281]
+            - [1470,-5,0.06,12.03]
+            - [13,-5,0.06,2.38]
+            - [1655,-5,0.06,17.6]
+            - [14,-5,0.06,1.49281]
+            - [1786,-5,0.06,16]
+            - [10,-5,0.06,3.89]
+            - [1206,-5,0.06,13.6]
+            - [1100,-5,0.06,32.32]
+            - [36,-5,0.06,0.96281]
+            - [37,-5,0.06,0.94]
+            - [1624,-5,0.06,31.21]
+            - [38,-5,0.06,1.63281]
+            - [1470,-5,0.06,12.03]
+            - [13,-5,0.06,2.38]
+            - [1661,-4,0.06,17.79176]
+            - [16,4,1.03,0.06]
+            - [1737,4,12.97,0.06]
+            - [30,-2,0.06,53.772]
+        regional_occluder_a_01:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [19,1,25,0.06]
+            - [1284,1,25.52798,0.06]
+            - [29,-1,0.06,35.17]
+            - [713,-1,0.06,29.27424]
+            - [2,-1,0.06,104.33]
+            - [743,-1,0.06,25.96]
+            - [3,-1,0.06,52.85538]
+          blueprints: ["vehicle.carlamotors.european_hgv"]
+        regional_occluder_b_01:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [2,-2,69,104.33]
+            - [743,-2,0.06,25.96]
+            - [3,-2,0.06,114.45]
+            - [906,-1,0.06,38.63337]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1868,1,18.20336,0.06]
+            - [62,1,36.97,2.89923]
+          blueprints: ["vehicle.carlamotors.european_hgv"]
+        regional_target_a_01:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [28,-1,37,78.87]
+            - [1334,-1,0.06,25.05]
+            - [29,-1,0.06,35.17]
+            - [713,-1,0.06,29.27424]
+            - [2,-1,0.06,104.33]
+            - [776,-1,0.06,26.07631]
+            - [19,1,51.67,0.06]
+            - [1284,1,25.52798,0.06]
+            - [29,-1,0.06,11.76333]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_02:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [28,-1,47,78.87]
+            - [1334,-1,0.06,25.05]
+            - [29,-1,0.06,35.17]
+            - [713,-1,0.06,29.27424]
+            - [2,-1,0.06,104.33]
+            - [743,-1,0.06,25.96]
+            - [3,-1,0.06,73.38692]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_03:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [1,-1,38,50.85]
+            - [703,-1,0.06,28.88201]
+            - [29,2,35.17,0.06]
+            - [1335,2,25.05,0.06]
+            - [28,2,78.87,0.06]
+            - [1691,2,13.48,0.06]
+            - [25,-2,0.06,2.27]
+            - [1577,-2,0.06,33.17042]
+            - [38,-4,0.06,1.63281]
+            - [1470,-4,0.06,12.03]
+            - [13,-4,0.06,2.38]
+            - [1661,-3,0.06,17.79176]
+            - [16,3,1.03,0.06]
+            - [1737,3,12.97,0.06]
+            - [30,-1,0.06,74.66]
+            - [184,-1,0.06,30.78]
+            - [31,-1,0.06,2.51667]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_04:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [2,3,9,0.06]
+            - [726,1,18.93535,0.06]
+            - [29,3,35.17,0.06]
+            - [1335,3,25.05,0.06]
+            - [28,3,78.87,0.06]
+            - [1691,3,13.48,0.06]
+            - [25,-3,0.06,2.27]
+            - [1577,-3,0.06,33.17042]
+            - [38,-5,0.06,1.63281]
+            - [1470,-5,0.06,12.03]
+            - [13,-5,0.06,2.38]
+            - [1655,-5,0.06,17.6]
+            - [14,-5,0.06,1.49281]
+            - [1786,-5,0.06,16]
+            - [10,-5,0.06,3.89]
+            - [1206,-5,0.06,13.6]
+            - [1100,-5,0.06,32.32]
+            - [36,-5,0.06,0.96281]
+            - [37,-5,0.06,0.94]
+            - [1624,-5,0.06,31.21]
+            - [38,-5,0.06,1.63281]
+            - [1470,-5,0.06,12.03]
+            - [13,-5,0.06,2.38]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_05:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [19,1,45,0.06]
+            - [1284,1,25.52798,0.06]
+            - [29,-1,0.06,35.17]
+            - [713,-1,0.06,29.27424]
+            - [2,-1,0.06,104.33]
+            - [776,-1,0.06,26.07631]
+            - [19,1,51.67,20.13056]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_06:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [28,-1,27,78.87]
+            - [1334,-1,0.06,25.05]
+            - [29,-1,0.06,35.17]
+            - [713,-1,0.06,29.27424]
+            - [2,-1,0.06,104.33]
+            - [776,-1,0.06,26.07631]
+            - [19,1,51.67,0.06]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_07:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [18,-1,31,51.58]
+            - [1251,-1,0.06,19.52909]
+            - [29,-2,0.06,35.17]
+            - [697,-1,0.06,17.89472]
+            - [1,3,50.85,0.06]
+            - [631,1,20.39618,0.06]
+            - [41,-1,0.06,34.89]
+            - [406,-1,0.06,21.06304]
+            - [18,-1,0.06,51.58]
+            - [1266,-1,0.06,25.52986]
+            - [28,2,78.87,35.08667]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_08:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [28,-1,67,78.87]
+            - [1334,-1,0.06,25.05]
+            - [29,-1,0.06,35.17]
+            - [713,-1,0.06,29.27424]
+            - [2,-1,0.06,104.33]
+            - [743,-1,0.06,25.96]
+            - [3,-1,0.06,70.45385]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_09:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [2,3,29,0.06]
+            - [726,1,18.93535,0.06]
+            - [29,3,35.17,0.06]
+            - [1335,3,25.05,0.06]
+            - [28,3,78.87,0.06]
+            - [1691,3,13.48,0.06]
+            - [25,-3,0.06,2.27]
+            - [1577,-3,0.06,33.17042]
+            - [38,-5,0.06,1.63281]
+            - [1470,-5,0.06,12.03]
+            - [13,-5,0.06,2.38]
+            - [1661,-4,0.06,17.79176]
+            - [16,4,1.03,0.06]
+            - [1737,4,12.97,0.06]
+            - [30,-2,0.06,74.66]
+            - [104,-1,0.06,21.3788]
+            - [24,1,42.04,39.04143]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_10:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [19,1,5,0.06]
+            - [1284,1,25.52798,0.06]
+            - [29,-1,0.06,35.17]
+            - [713,-1,0.06,29.27424]
+            - [2,-1,0.06,104.33]
+            - [743,-1,0.06,25.96]
+            - [3,-1,0.06,96.85154]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_a_11:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1221
+          cohort: "A"
+          lanes:
+            - [1,-1,28,50.85]
+            - [703,-1,0.06,28.88201]
+            - [29,2,35.17,0.06]
+            - [1335,2,25.05,0.06]
+            - [28,2,78.87,0.06]
+            - [1691,2,13.48,0.06]
+            - [25,-2,0.06,2.27]
+            - [1608,-2,0.06,17.69042]
+            - [1608,-1,17.81042,49.93292]
+            - [61,-1,0.06,21.63]
+            - [974,-1,0.06,40.5699]
+            - [4,-1,0.06,38.51903]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_01:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [3,2,30,0.06]
+            - [831,1,27.92419,0.06]
+            - [20,-1,0.06,156.02]
+            - [1829,-1,0.06,18.06]
+            - [21,-1,0.06,31.16]
+            - [1909,-1,0.06,40.24]
+            - [22,-1,0.06,2.782]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_02:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [19,-1,5,51.67]
+            - [853,-1,0.06,34.43]
+            - [20,-1,0.06,156.02]
+            - [1829,-1,0.06,18.06]
+            - [21,-1,0.06,31.16]
+            - [1909,-1,0.06,40.24]
+            - [22,-1,0.06,5.504]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_03:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [3,2,60,0.06]
+            - [831,1,27.92419,0.06]
+            - [20,-1,0.06,156.02]
+            - [1829,-1,0.06,18.06]
+            - [21,-1,0.06,31.16]
+            - [1909,-1,0.06,40.24]
+            - [22,-1,0.06,2.782]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_04:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [2,-2,49,104.33]
+            - [791,-1,0.06,21.29476]
+            - [20,-1,0.06,156.02]
+            - [1853,-1,0.06,18.25156]
+            - [62,1,36.97,0.06]
+            - [980,1,32.41615,0.06]
+            - [44,-5,0.06,5.83333]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_05:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [20,1,66,0.06]
+            - [823,1,22.11594,0.06]
+            - [3,-2,0.06,114.45]
+            - [906,-1,0.06,38.63337]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1828,1,18.06,0.06]
+            - [20,1,156.02,141.02385]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_06:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [2,-2,89,104.33]
+            - [791,-1,0.06,21.29476]
+            - [20,-1,0.06,156.02]
+            - [1853,-1,0.06,18.25156]
+            - [62,1,36.97,0.06]
+            - [980,1,32.41615,0.06]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,28.33273]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_07:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [20,-1,116,156.02]
+            - [1853,-1,0.06,18.25156]
+            - [62,1,36.97,0.06]
+            - [980,1,32.41615,0.06]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1868,1,18.20336,0.06]
+            - [62,1,36.97,0.06]
+            - [911,1,23.84267,0.06]
+            - [3,2,114.45,105.65077]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_08:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [19,-1,15,51.67]
+            - [853,-1,0.06,34.43]
+            - [20,-1,0.06,156.02]
+            - [1853,-1,0.06,18.25156]
+            - [62,1,36.97,0.06]
+            - [1018,1,32.58,0.06]
+            - [61,1,21.63,18.93375]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_09:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [20,1,6,0.06]
+            - [823,1,22.11594,0.06]
+            - [3,-2,0.06,114.45]
+            - [918,-1,0.06,16.85944]
+            - [62,-1,0.06,36.97]
+            - [1861,-1,0.06,18.21235]
+            - [21,-1,0.06,31.16]
+            - [1909,-1,0.06,40.24]
+            - [22,-1,0.06,13.67]
+            - [1679,-1,0.06,20.43]
+            - [23,-1,0.06,3.0445]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_10:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [3,-2,30,114.45]
+            - [906,-1,0.06,38.63337]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1828,1,18.06,0.06]
+            - [20,1,156.02,84.03846]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_b_11:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 1820
+          cohort: "B"
+          lanes:
+            - [3,2,10,0.06]
+            - [831,1,27.92419,0.06]
+            - [20,-1,0.06,156.02]
+            - [1829,-1,0.06,18.06]
+            - [21,-1,0.06,31.16]
+            - [1909,-1,0.06,40.24]
+            - [22,-1,0.06,13.67]
+            - [1679,-1,0.06,20.43]
+            - [23,-1,0.06,3.0445]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_01:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1820
+          cohort: "C"
+          lanes:
+            - [20,-1,106,156.02]
+            - [1853,-1,0.06,18.25156]
+            - [62,1,36.97,0.06]
+            - [980,1,32.41615,0.06]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1828,1,18.06,0.06]
+            - [20,1,156.02,72.04154]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_02:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 861
+          cohort: "C"
+          lanes:
+            - [62,1,26,0.06]
+            - [980,1,32.41615,0.06]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1828,1,18.06,0.06]
+            - [20,1,156.02,12.05692]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_03:
+          group: "side"
+          speed_mps: 4.6
+          junction_id: 861
+          cohort: "C"
+          lanes:
+            - [3,-2,100,114.45]
+            - [906,-1,0.06,38.63337]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1828,1,18.06,0.06]
+            - [20,1,156.02,12.05692]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_04:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1820
+          cohort: "C"
+          lanes:
+            - [20,-1,56,156.02]
+            - [1853,-1,0.06,18.25156]
+            - [62,1,36.97,0.06]
+            - [980,1,32.41615,0.06]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1868,1,18.20336,0.06]
+            - [62,1,36.97,0.06]
+            - [956,1,36.49853,0.06]
+            - [4,-2,0.06,3.01839]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_05:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1820
+          cohort: "C"
+          lanes:
+            - [21,1,17,0.06]
+            - [1868,1,18.20336,0.06]
+            - [62,1,36.97,0.06]
+            - [980,1,32.41615,0.06]
+            - [44,-5,0.06,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1828,1,18.06,0.06]
+            - [20,1,156.02,3.05923]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_06:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1221
+          cohort: "C"
+          lanes:
+            - [18,-1,21,51.58]
+            - [1230,-1,0.06,32.52]
+            - [19,-1,0.06,51.67]
+            - [853,-1,0.06,34.43]
+            - [20,-1,0.06,156.02]
+            - [1829,-1,0.06,18.06]
+            - [21,-1,0.06,31.16]
+            - [1909,-1,0.06,40.24]
+            - [22,-1,0.06,2.782]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_07:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 1221
+          cohort: "C"
+          lanes:
+            - [29,3,28,0.06]
+            - [1275,1,19.60524,0.06]
+            - [19,-1,0.06,51.67]
+            - [853,-1,0.06,34.43]
+            - [20,-1,0.06,156.02]
+            - [1829,-1,0.06,18.06]
+            - [21,-1,0.06,31.16]
+            - [1909,-1,0.06,40.24]
+            - [22,-1,0.06,2.782]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_08:
+          group: "side"
+          speed_mps: 5
+          junction_id: 1901
+          cohort: "C"
+          lanes:
+            - [44,-5,9,34.7]
+            - [1917,-1,0.06,37.64282]
+            - [21,1,31.16,0.06]
+            - [1828,1,18.06,0.06]
+            - [20,1,156.02,0.06]
+            - [823,1,22.11594,0.06]
+            - [3,-2,0.06,55.78846]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_09:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 861
+          cohort: "C"
+          lanes:
+            - [61,-1,15,21.63]
+            - [1017,-1,0.06,32.58]
+            - [62,-1,0.06,36.97]
+            - [1846,-1,0.06,18.26042]
+            - [20,1,156.02,0.06]
+            - [823,1,22.11594,0.06]
+            - [3,-2,0.06,102.71769]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+        regional_target_c_10:
+          group: "side"
+          speed_mps: 5.5
+          junction_id: 861
+          cohort: "C"
+          lanes:
+            - [4,2,11,0.06]
+            - [949,1,41.66559,0.06]
+            - [62,-1,0.06,36.97]
+            - [1846,-1,0.06,18.26042]
+            - [20,1,156.02,0.06]
+            - [800,1,27.18043,0.06]
+            - [2,2,104.33,26.87229]
+          blueprints: ["vehicle.audi.a2","vehicle.lincoln.mkz_2020","vehicle.tesla.model3"]
+  carla:
+    seed: 3241

@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import shutil
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -10,7 +11,7 @@ import numpy as np
 
 from .bev_render import annotate_rgb_snapshot
 from .collector import _class_name, _save_measurements, _write_json
-from .config import dump_effective_config, load_config
+from .config import apply_carla_ports, describe_carla_target, dump_effective_config, load_config
 from .weather import weather_parameters
 from .geometry import carla_matrix, points_in_regional_roi, transform_points, transform_record
 from .regional_layout import build_regional_layout, resolve_regional_corridor
@@ -25,6 +26,8 @@ def collect_regional(
     overwrite: bool = False,
     duration_s: float | None = None,
     run_name: str | None = None,
+    carla_port: int | None = None,
+    traffic_manager_port: int | None = None,
 ) -> Path:
     """Collect a synchronized regional counterfactual-view pilot."""
     import carla
@@ -41,8 +44,11 @@ def collect_regional(
             cfg["regional"]["frame_count"] = int(round(float(duration_s) / interval))
     if run_name is not None:
         cfg["output"]["run_name"] = str(run_name)
+    # Ports are overridden only after the config YAML is fully merged.
+    apply_carla_ports(cfg, carla_port, traffic_manager_port)
     regional = cfg["regional"]
     carla_cfg = cfg["carla"]
+    print(f"Connecting to {describe_carla_target(cfg)}")
     client = carla.Client(str(carla_cfg["host"]), int(carla_cfg["port"]))
     client.set_timeout(float(carla_cfg["timeout_s"]))
     world = client.get_world()
@@ -133,15 +139,30 @@ def collect_regional(
         ego_roi = cfg["scoring"]["ego_roi"]
         base_names = list(cfg["scoring"]["base_sensors"])
         candidate_names = [item["name"] for item in grid]
+        if len(grid) == 25 and set(base_names) == {"ego_lidar", "cav2_lidar", "rsu_lidar"}:
+            expected_mode_sensors = {
+                "uav_mode_hover_lidar",
+                "uav_mode_patrol_lidar",
+                "uav_mode_tracking_lidar",
+            }
+            if set(mode_sensor_names.values()) != expected_mode_sensors:
+                raise RuntimeError(
+                    "the compact seven-LiDAR 5x5 profile requires hover, patrol "
+                    "and tracking mode sensors"
+                )
+        recorded_candidate_names = [_recorded_candidate_name(grid, cfg)]
+        retained_sensor_names = sorted(
+            set([*base_names, *recorded_candidate_names, *mode_sensor_names.values()])
+        )
         missing = [
             name
-            for name in [*base_names, *candidate_names, *mode_sensor_names.values()]
+            for name in retained_sensor_names
             if name not in rig.streams
         ]
         if missing:
             raise RuntimeError(f"required sensor streams were not created: {missing}")
         metadata = {
-            "format_version": "active-view-regional-collection-v1.2",
+            "format_version": "active-view-regional-collection-v1.3",
             "map": world.get_map().name,
             "fixed_delta_seconds": float(carla_cfg["fixed_delta_seconds"]),
             # keyframe_interval_s remains the saved-frame interval for older
@@ -149,12 +170,26 @@ def collect_regional(
             "keyframe_interval_s": collection_interval_s,
             "frame_interval_s": collection_interval_s,
             "decision_interval_s": decision_interval_s,
+            "ground_trajectory": {
+                "format_version": "active-view-ground-trajectory-v1",
+                "actor_source": "all_world_vehicles_and_pedestrians",
+                "interval_s": collection_interval_s,
+            },
             "scenario": scenario_meta,
             "corridor": corridor.as_dict(),
             "rsu_xyz": rsu_xyz,
             "grid_center_xyz": layout["grid_center_xyz"],
             "grid": grid,
+            # Keep all 25 grid coordinates for UAV path planning, but only
+            # record the configured initial candidate as a fixed LiDAR stream.
             "candidate_sensor_names": candidate_names,
+            "available_candidate_sensor_names": recorded_candidate_names,
+            "retained_sensor_names": retained_sensor_names,
+            "retained_lidar_count": len(retained_sensor_names),
+            "sensor_storage_profile": (
+                "compact_7_lidar_v1" if len(retained_sensor_names) == 7
+                else "compact_fixed_uav_v1"
+            ),
             "base_sensor_names": base_names,
             "ego_roi": ego_roi,
             "roi_mode": roi_mode,
@@ -297,6 +332,7 @@ def collect_regional(
                 visualization_record["annotated_global_bev_rgb"] = str(
                     annotated_path.relative_to(run_dir)
                 )
+            ground_actors = _collect_ground_actors(world)
             frame_record = {
                 "keyframe_index": keyframe_count,
                 "carla_frame": frame_id,
@@ -307,6 +343,7 @@ def collect_regional(
                 "evaluation_target_count": len(evaluation_gt),
                 "moving_evaluation_target_count": len(moving_gt),
                 "sensing_agents": sensing_agents,
+                "ground_actors": ground_actors,
                 "fixed_signal_states": scenario.fixed_signal_states(),
                 "native_signal_states": scenario.native_signal_states(),
                 "uav_decision": (
@@ -557,6 +594,31 @@ def _encode_annotated_video(
     return output_path
 
 
+def _recorded_candidate_name(
+    grid: list[dict[str, Any]],
+    cfg: dict[str, Any],
+) -> str:
+    """Return the one fixed UAV candidate whose raw LiDAR is retained.
+
+    The full 5x5 grid remains available as geometry for UAVModePlanner. For
+    the compact 5x5 collection profile, only the central uav_r2_c2 point cloud
+    is written to disk.
+    """
+    if not grid:
+        raise ValueError("regional UAV grid is empty")
+    mode_cfg = cfg.get("regional", {}).get("uav_modes", {}) or {}
+    initial_name = str(mode_cfg.get("initial_candidate", grid[len(grid) // 2]["name"]))
+    available = {str(item["name"]) for item in grid}
+    if initial_name not in available:
+        raise ValueError(f"unknown initial UAV candidate: {initial_name}")
+    if len(grid) == 25 and initial_name != "uav_r2_c2":
+        raise ValueError(
+            "compact 5x5 collection retains only uav_r2_c2; "
+            f"set regional.uav_modes.initial_candidate to uav_r2_c2, got {initial_name}"
+        )
+    return initial_name
+
+
 def _spawn_regional_rig(
     rig: SensorRig,
     scenario: RegionalIntersectionScenario,
@@ -600,27 +662,17 @@ def _spawn_regional_rig(
         rsu_lidar_cfg,
     )
     uav_cfg = cfg["sensors"]["uav_lidar"]
-    for item in grid:
-        x, y, z = item["location"]
-        rig.add_lidar(
-            item["name"],
-            carla.Transform(carla.Location(x=float(x), y=float(y), z=float(z)), carla.Rotation()),
-            uav_cfg,
-        )
+    by_name = {str(item["name"]): item for item in grid}
+    initial_name = _recorded_candidate_name(grid, cfg)
+    x, y, z = by_name[initial_name]["location"]
+    initial_transform = carla.Transform(
+        carla.Location(x=float(x), y=float(y), z=float(z)),
+        carla.Rotation(),
+    )
+    # One fixed reference stream is retained; the full grid remains in
+    # metadata and is still used by the continuous mode planner.
+    rig.add_lidar(initial_name, initial_transform, uav_cfg)
     if mode_sensor_names:
-        initial_name = str(
-            cfg["regional"].get("uav_modes", {}).get(
-                "initial_candidate", grid[len(grid) // 2]["name"]
-            )
-        )
-        by_name = {str(item["name"]): item for item in grid}
-        if initial_name not in by_name:
-            raise ValueError(f"unknown initial UAV candidate: {initial_name}")
-        x, y, z = by_name[initial_name]["location"]
-        initial_transform = carla.Transform(
-            carla.Location(x=float(x), y=float(y), z=float(z)),
-            carla.Rotation(),
-        )
         for sensor_name in mode_sensor_names.values():
             rig.add_lidar(sensor_name, initial_transform, uav_cfg)
     if bool(cfg["regional"].get("save_overhead_rgb", True)):
@@ -647,6 +699,42 @@ def _set_uav_mode_sensor_transforms(
                 carla.Rotation(),
             )
         )
+
+
+def _collect_ground_actors(world: Any) -> list[dict[str, Any]]:
+    """Record every dynamic ground actor, including non-sensing occluders."""
+    actors = list(world.get_actors().filter("vehicle.*")) + list(
+        world.get_actors().filter("walker.pedestrian.*")
+    )
+    records: list[dict[str, Any]] = []
+    for actor in sorted(actors, key=lambda item: int(item.id)):
+        transform = actor.get_transform()
+        velocity = actor.get_velocity()
+        records.append(
+            {
+                "actor_id": int(actor.id),
+                "track_id": int(actor.id),
+                "type_id": actor.type_id,
+                "role_name": actor.attributes.get("role_name", ""),
+                "location": [
+                    float(transform.location.x),
+                    float(transform.location.y),
+                    float(transform.location.z),
+                ],
+                "rotation": [
+                    float(transform.rotation.roll),
+                    float(transform.rotation.pitch),
+                    float(transform.rotation.yaw),
+                ],
+                "velocity": [float(velocity.x), float(velocity.y), float(velocity.z)],
+                "bbox_extent": [
+                    float(actor.bounding_box.extent.x),
+                    float(actor.bounding_box.extent.y),
+                    float(actor.bounding_box.extent.z),
+                ],
+            }
+        )
+    return records
 
 
 def _collect_gt(
@@ -758,19 +846,99 @@ def _collect_gt_in_ego_roi(
     )
 
 
+def _add_port_arguments(parser: argparse.ArgumentParser) -> None:
+    """Register the CARLA port overrides shared by both collector entry points."""
+    parser.add_argument(
+        "--carla-port",
+        "--carla_rpc_port",
+        dest="carla_port",
+        type=int,
+        default=None,
+        help="CARLA RPC port (default: carla.port from the config, 2000)",
+    )
+    parser.add_argument(
+        "--tm-port",
+        "--traffic-manager-port",
+        dest="traffic_manager_port",
+        type=int,
+        default=None,
+        help="Traffic Manager port (default: carla.traffic_manager_port, 8000)",
+    )
+
+
+def _resolve_port_overrides(args: argparse.Namespace) -> dict[str, int | None]:
+    """Return the explicit port overrides for the collector, if any."""
+    return {
+        "carla_port": getattr(args, "carla_port", None),
+        "traffic_manager_port": getattr(args, "traffic_manager_port", None),
+    }
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Collect the regional 25-view Active AirV2X pilot")
-    parser.add_argument("--config", required=True, type=Path)
+    parser = argparse.ArgumentParser(
+        description="Collect ActiveView data in Ego-centric or fixed-grid mode"
+    )
+    source = parser.add_mutually_exclusive_group(required=True)
+    source.add_argument("--config", type=Path)
+    source.add_argument("--scene", help="registered scene ID, e.g. Town05/scene_0028")
     parser.add_argument("--overwrite", action="store_true")
     parser.add_argument("--duration-s", type=float, default=None)
-    parser.add_argument("--run-name", default=None)
-    args = parser.parse_args()
-    collect_regional(
-        args.config,
-        overwrite=args.overwrite,
-        duration_s=args.duration_s,
-        run_name=args.run_name,
+    parser.add_argument(
+        "--run-name", "--batch", dest="run_name", default=None,
+        help="run name for --config; batch ID for --scene (shared by all scenes in a batch)",
     )
+    parser.add_argument(
+        "--data-root", type=Path, default=None,
+        help="dataset root (default: ACTIVEVIEW_DATA_ROOT or <repo-parent>/datasets/active_view_v1)",
+    )
+    _add_port_arguments(parser)
+    args = parser.parse_args()
+    port_overrides = _resolve_port_overrides(args)
+    if args.scene is not None:
+        from .dataset_scene import fixed_grid_output, resolve_scene
+        from .fixed_grid_collector import collect_fixed_grid
+
+        scene = resolve_scene(args.scene)
+        if scene.config.get("collection", {}).get("mode") != "fixed_grid":
+            parser.error("--scene must resolve to a collection.mode: fixed_grid scene")
+        batch_id = args.run_name or datetime.now().strftime("%Y%m%d_%H%M%S")
+        try:
+            output = fixed_grid_output(scene.scene_id, batch_id, args.data_root)
+        except ValueError as error:
+            parser.error(str(error))
+        cfg = scene.config
+        cfg["output"] = output
+        collect_fixed_grid(
+            cfg,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            **port_overrides,
+        )
+        return
+
+    if args.data_root is not None:
+        parser.error("--data-root requires --scene")
+
+    cfg = load_config(args.config)
+    collection_mode = str(cfg.get("collection", {}).get("mode", "ego_centric"))
+    if collection_mode == "fixed_grid":
+        from .fixed_grid_collector import collect_fixed_grid
+
+        collect_fixed_grid(
+            args.config,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            run_name=args.run_name,
+            **port_overrides,
+        )
+    else:
+        collect_regional(
+            args.config,
+            overwrite=args.overwrite,
+            duration_s=args.duration_s,
+            run_name=args.run_name,
+            **port_overrides,
+        )
 
 
 if __name__ == "__main__":

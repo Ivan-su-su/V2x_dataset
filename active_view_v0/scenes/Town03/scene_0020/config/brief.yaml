@@ -1,0 +1,131 @@
+schema_version: 1
+scene_id: Town03/scene_0020
+status: approved_design_offline_preflight
+map: Town03
+seed: 3201
+title: "东北多车道走廊｜多进口补盲"
+region: "northeast multi-lane roads"
+family_id: town03_patrol_east_north_boulevards
+split_group: town03_fixed_patrol_all
+coordinates:
+  world: CARLA_xyz_m
+  evaluation: regional_fixed
+fixed_region:
+  center_world_xyz_m: [155, 100, 0]
+  size_xy_m: [300.0, 300.0]
+  roi: world_fixed_square
+  configured_junction_ids: [1135, 1352]
+  opportunity_references:
+    A:
+      junction_id: 1427
+      center_world_xyz_m: [98.653, 62.334, 0]
+      target_cohort: A
+    B:
+      junction_id: 1135
+      center_world_xyz_m: [232.96, -1.148, 0]
+      target_cohort: B
+agents:
+  ground:
+  - role: regional_ego
+    start_world_xyz_m: [212.097, 9.689, 0]
+    nominal_speed_mps: 5.4
+    traversed_junction_ids: [1135, 1352, 1038, 1427]
+  - role: regional_car2
+    start_world_xyz_m: [229.026, 106.566, 0.436]
+    nominal_speed_mps: 5.4
+    traversed_junction_ids: [82, 1019, 103]
+  - role: regional_car3
+    start_world_xyz_m: [232.536, -37.762, 0]
+    nominal_speed_mps: 5.4
+    traversed_junction_ids: [1135, 1352, 1038, 103]
+  rsus:
+  - role: rsu_lidar
+    world_xyz_m: [221.837, 133.399, 7.986]
+  - role: rsu2_lidar
+    world_xyz_m: [154.734, 213.68, 9.519]
+  - role: rsu3_lidar
+    world_xyz_m: [46.635, 186.88, 7.151]
+  uav:
+    count: 1
+    initial_world_xyz_m: [155, 100, 40]
+    altitude_above_reference_m: 40.0
+    decision_interval_s: 1.0
+    nominal_speed_limit_mps: 15.0
+    legacy_grid:
+      size: 5
+      spacing_m: 15.0
+      initial_candidate: uav_r2_c2
+traffic:
+  ordinary_target_vehicles:
+    cohort_A: 11
+    cohort_B: 11
+    cohort_C: 12
+  moving_hgv_occluders:
+    count: 2
+    roles: [regional_occluder_a_01, regional_occluder_b_01]
+    cohort_junctions: ["A:1427", "B:1135"]
+  target_count_including_hgv: 36
+  total_moving_vehicle_actors_including_cavs: 39
+  explicitly_spawned_parked_vehicles: 0
+  nominal_roi_target_count_range: [35, 36]
+  sample_times_s: [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60]
+  nominal_roi_target_counts_by_sample: [36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 36, 35, 35]
+  nominal_opportunity_targets_by_sample:
+    cohort_A: [12, 12, 10, 10, 5, 3, 0, 0, 0, 0, 0, 0, 0]
+    cohort_B: [0, 0, 0, 0, 0, 0, 1, 3, 6, 11, 10, 12, 12]
+  opportunity_peak_targets:
+    A: 12
+    B: 12
+  note: "Constant-speed offline geometry estimates only; not live Traffic Manager counts or detector recall."
+clock:
+  warmup_s: 2.0
+  duration_s: 60.0
+  saved_frames: 600
+  sensor_interval_s: 0.1
+  decision_interval_s: 1.0
+perception:
+  roi_mode: regional_fixed
+  roi_size_xy_m: [300.0, 300.0]
+  ground_lidar_range_m: 80.0
+  uav_lidar_range_m: 80.0
+  gt_classes: [car, pedestrian, two_wheeler]
+  base_sensors: [ego_lidar, cav2_lidar, cav3_lidar, rsu_lidar, rsu2_lidar, rsu3_lidar]
+  uav_sensor: uav_lidar
+  exclude_ground_agent_roles: [regional_ego, regional_car2, regional_car3]
+design_hypothesis:
+  summary: "Three moving CAVs and three spatially distributed RSUs form a moving ground-only baseline. The spatially separated A and B corridors are intended to create time-varying opportunities for the UAV to recover targets missed by all ground sensors."
+  A_zone: "Early opportunity reference near junction 1427."
+  B_zone: "Later handoff opportunity reference near junction 1135."
+  caveat: "A/B references are design-time geometry labels; they do not guarantee line of sight, LiDAR returns, or measurable recall gain."
+offline_geometry_audit:
+  distinct_directed_route_sequences: 32
+  distinct_target_initial_lanes: 15
+  minimum_same_lane_start_station_gap_m: 10
+  maximum_shared_directed_lane_fraction_between_cavs: 0.25
+  nominal_route_margin_beyond_60s_m: "at least approximately 35"
+  opportunity_proxy:
+    target_within_zone_radius_m: 65.0
+    outside_all_ground_sensor_ranges_m: 80.0
+    within_offline_uav_probe_range_m: 78.0
+    offline_probe_spacing_m: 55.0
+    offline_probe_height_m: 40.0
+    note: "Offline probes are geometry-analysis points, not additional registered grid sensors or online policy actions."
+acceptance:
+  nominal_target_count_per_frame_band: [30, 40]
+  target_band_min_fraction: 0.8
+  nominal_target_median_band: [30, 40]
+  minimum_regional_ego_displacement_m: 110.0
+  minimum_mean_ground_agent_speed_mps: 1.8
+  minimum_agent_progress_per_quarter_m: 10.0
+  maximum_stopped_s: 25.0
+  require_actual_moving_targets_in_A_and_B: true
+  require_actual_uav_lidar_rescue_verification: true
+  verify_on_live_carla: true
+  model_metrics: [AP30, AP50, AP70, recall50]
+validation:
+  offline_geometry: audited_against_public_town03_opendrive_reference
+  runtime_map_version_match: not_verified
+  live_carla_preview: pending
+  full_60s_collection: pending
+  sensing_and_detector_evaluation: pending
+notes: "scene.yaml remains the executable source of frozen directed lane routes. This brief records design intent and offline evidence only; it does not assert live-CARLA validity, usable UAV reachability, or measured AP/recall improvement."

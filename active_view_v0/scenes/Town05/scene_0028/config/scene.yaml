@@ -1,0 +1,191 @@
+schema_version: 1
+scene_id: Town05/scene_0028
+family_id: town05_fixed_grid
+baseline_yaml: ../../../../configs/town05_fixed_grid_base.yaml
+uav_initial_world_xyz: [-78.0, 0.0, 40.0]
+overrides:
+  regional:
+    lane_traffic:
+      vehicles:
+        regional_target_a_01:
+          group: side
+          speed_mps: 5.0
+          junction_id: 838
+          cohort: A
+          route_junctions: [838]
+          start_distance_before_first_junction_m: 30
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: 0
+        regional_target_a_02:
+          group: side
+          speed_mps: 5.0
+          junction_id: 838
+          cohort: A
+          route_junctions: [838]
+          start_distance_before_first_junction_m: 52.5
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: 0
+        regional_target_a_03:
+          group: side
+          speed_mps: 5.0
+          junction_id: 838
+          cohort: A
+          route_junctions: [838]
+          start_distance_before_first_junction_m: 75
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: 0
+        regional_target_a_04:
+          group: side
+          speed_mps: 5.0
+          junction_id: 838
+          cohort: A
+          route_junctions: [838]
+          start_distance_before_first_junction_m: 30
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: 0
+        regional_target_a_05:
+          group: side
+          speed_mps: 5.0
+          junction_id: 838
+          cohort: A
+          route_junctions: [838]
+          start_distance_before_first_junction_m: 52.5
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: 0
+        regional_target_a_06:
+          group: side
+          speed_mps: 5.0
+          junction_id: 838
+          cohort: A
+          route_junctions: [838]
+          start_distance_before_first_junction_m: 75
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: 0
+        regional_target_b_01:
+          group: side
+          speed_mps: 5.0
+          junction_id: 1722
+          cohort: B
+          route_junctions: [1722]
+          start_distance_before_first_junction_m: 110
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: -90
+        regional_target_b_02:
+          group: side
+          speed_mps: 5.0
+          junction_id: 1722
+          cohort: B
+          route_junctions: [1722]
+          start_distance_before_first_junction_m: 152.5
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: -90
+        regional_target_b_03:
+          group: side
+          speed_mps: 5.0
+          junction_id: 1722
+          cohort: B
+          route_junctions: [1722]
+          start_distance_before_first_junction_m: 195
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: -90
+        regional_target_b_04:
+          group: side
+          speed_mps: 5.0
+          junction_id: 1722
+          cohort: B
+          route_junctions: [1722]
+          start_distance_before_first_junction_m: 110
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: -90
+        regional_target_b_05:
+          group: side
+          speed_mps: 5.0
+          junction_id: 1722
+          cohort: B
+          route_junctions: [1722]
+          start_distance_before_first_junction_m: 152.5
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: -90
+        regional_target_b_06:
+          group: side
+          speed_mps: 5.0
+          junction_id: 1722
+          cohort: B
+          route_junctions: [1722]
+          start_distance_before_first_junction_m: 195
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: -90
+        regional_target_c_01:
+          group: side
+          speed_mps: 5.0
+          junction_id: 2086
+          cohort: C
+          route_junctions: [2086]
+          start_distance_before_first_junction_m: 155
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: 0
+        regional_target_c_02:
+          group: side
+          speed_mps: 5.0
+          junction_id: 2086
+          cohort: C
+          route_junctions: [2086]
+          start_distance_before_first_junction_m: 215
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: 0
+        regional_target_c_03:
+          group: side
+          speed_mps: 5.0
+          junction_id: 2086
+          cohort: C
+          route_junctions: [2086]
+          start_distance_before_first_junction_m: 275
+          minimum_route_length_m: 340.0
+          approach_index: 0
+          preferred_entry_yaw_deg: 0
+        regional_target_c_04:
+          group: side
+          speed_mps: 5.0
+          junction_id: 2086
+          cohort: C
+          route_junctions: [2086]
+          start_distance_before_first_junction_m: 155
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: 0
+        regional_target_c_05:
+          group: side
+          speed_mps: 5.0
+          junction_id: 2086
+          cohort: C
+          route_junctions: [2086]
+          start_distance_before_first_junction_m: 215
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: 0
+        regional_target_c_06:
+          group: side
+          speed_mps: 5.0
+          junction_id: 2086
+          cohort: C
+          route_junctions: [2086]
+          start_distance_before_first_junction_m: 275
+          minimum_route_length_m: 340.0
+          approach_index: 1
+          preferred_entry_yaw_deg: 0
+  carla:
+    seed: 2801

@@ -54,3 +54,20 @@
 不超过 80 m，且距起点超过 80 m。三组 Ego 速度和起步延迟假设下，这五条各有
 600/600 帧的名义目标数在 12–25 内。未纳入实际排队、遮挡、点云质量或融合结果；
 这五条均为待实采验证的候选，不代表已达到 +7–8 AP50。
+
+## 固定世界坐标巡逻场景（0028–0032）
+
+五个 fixed_grid descriptor 已生成并纳入配置测试，但尚未在当前开发环境连接 CARLA Town05 执行真实地图预检或实采。因此，不能把既有 22/22 场景的离线预检结果套用到 0028–0032。
+
+场景使用 300 × 300 m ROI（中心 [-78, 0, 0]）、3 CAV、3 RSU 和 1 UAV。目标区为 J838 / J1722 / J2086，计划到达窗为 6–15 / 22–39 / 31–55 s。Ego 路线复用 scene_0001 的 J396 → J53 → J1126 → J1292 子序列；两条协作 CAV 路线为 J396 → J838 → J562 → J1722、J1292 → J1574 → J2086。
+
+路线不在配置中猜写 road/lane/s。resolve_junction_route() 会在当前 CARLA 地图上寻找按顺序经过指定 Junction 的连续 Driving waypoint 路径；check_fixed_grid_scenes.py 会导出实际 lane segments、Junction 序列、路线长度和最小初始车距。预检失败时应先修正对应 scene 的 route_junctions / approach_index，不能跳过后直接采集。
+
+```bash
+python scripts/check_fixed_grid_scenes.py \
+  --host 127.0.0.1 \
+  --port 2000 \
+  --output reports/fixed_grid_preflight.json
+```
+
+五个场景的 GT 密度初始门槛沿用本文件前面的 Town05 口径：每帧 12–25 个目标，中位数 16–22，至少 80% 帧落入 12–25。该门槛必须以完整 60 秒实采的 dataset_health.json 为准；10 秒冒烟测试不覆盖 B/C 完整目标窗，不作为密度验收。

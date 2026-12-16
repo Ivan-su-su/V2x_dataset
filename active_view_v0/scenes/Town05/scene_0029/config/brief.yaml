@@ -1,0 +1,31 @@
+scene_id: Town05/scene_0029
+family_id: town05_fixed_grid
+variant: A_zone_emphasis
+seed: 2802
+duration_s: 60
+frame_interval_s: 0.1
+decision_interval_s: 1.0
+fixed_world_roi:
+  center_world_xyz: [-78.0, 0.0, 0.0]
+  bounds_xy_m: {x: [-228.0, 72.0], y: [-150.0, 150.0]}
+  size_xy_m: [300.0, 300.0]
+uav:
+  count: 1
+  initial_world_xyz: [-78.0, 0.0, 40.0]
+rsus:
+  - {name: rsu_lidar, world_xyz: [-202.818, 12.376, 7]}
+  - {name: rsu2_lidar, world_xyz: [-201.019, -78.41, 7.055]}
+  - {name: rsu3_lidar, world_xyz: [41.795, -12.68, 7]}
+cavs:
+  regional_ego: {sensor: ego_lidar, junction_path: [396, 53, 1126, 1292]}
+  regional_car2: {sensor: cav2_lidar, junction_path: [396, 838, 562, 1722]}
+  regional_car3: {sensor: cav3_lidar, junction_path: [1292, 1574, 2086]}
+target_zones:
+  A: {junction_id: 838, arrival_window_s: [6, 15], vehicles: 8}
+  B: {junction_id: 1722, arrival_window_s: [22, 39], vehicles: 5}
+  C: {junction_id: 2086, arrival_window_s: [31, 55], vehicles: 5}
+density_gate:
+  target_count_per_frame: [12, 25]
+  median_target_count: [16, 22]
+  target_band_fraction_min: 0.8
+note: Junction chains are resolved to live OpenDRIVE road/lane/s waypoints by the fixed-grid route resolver; run the CARLA preflight before collection.

@@ -131,8 +131,10 @@ interface, not a sandbox for submitted third-party policy code.
 ## Offline Where2comm scene check
 
 Use the existing `regional_collector` with a full YAML (for a registered scene,
-`activeview preview` saves one as `effective_config.yaml`). The collector records
-the UAV grid; the single-UAV `offline_hover` mode does not record candidates.
+`activeview preview` saves one as `effective_config.yaml`). The collector keeps
+the full 5x5 grid in metadata for path planning, but records only the central
+`uav_r2_c2` fixed-reference LiDAR plus the three moving hover/tracking/patrol
+LiDAR streams. The single-UAV `offline_hover` mode does not record candidates.
 Set `output.root` in the full YAML to choose the collection directory.
 
 ```bash
@@ -169,6 +171,41 @@ availability, full RGB/depth/segmentation rigs, policy training, and additional
 map/route engines are follow-up work. Do not label an untested Town as approved
 by copying a Town03 scene. Keep hardware validation results separate from unit tests.
 
+## Open-loop ground replay with live LiDAR
+
+ActiveView RL can replay the recorded ground traffic while keeping every LiDAR
+sensor live in CARLA. The replay source is the per-frame actor trajectory, not
+the recorded sensor payloads:
+
+- Ground vehicles and pedestrians are spawned with their recorded CARLA
+  blueprints and held without Traffic Manager or vehicle physics.
+- Their recorded world transforms are applied before each synchronous 0.1 s
+  world tick.
+- Ego/CAV, RSU and UAV LiDAR measurements are collected from CARLA at runtime.
+- UAV movement remains controlled by the policy; the ground trajectory is not
+  affected by the UAV action.
+
+New regional collector runs write \`ground_actors\` to every \`frame.json\`. This
+field contains all world vehicles and pedestrians, including actors that are
+not sensing agents but may occlude a LiDAR ray. Existing runs can use the
+legacy \`sensing_agents\` field only when it covers every scenario-owned actor
+and every GT actor in every frame. Incomplete legacy trajectories are rejected;
+they must be recollected with the updated collector.
+
+Validate an existing run before starting CARLA:
+
+\`\`\`bash
+python -m active_view_v0.ground_replay \\
+  --run-dir /path/to/run \\
+  --dt 0.1 \\
+  --map Town03
+\`\`\`
+
+The validator checks frame count/order, 0.1 s timestamps, CARLA frame
+continuity, actor identity stability, required sensing-agent roles, and GT
+trajectory coverage. The RL runtime additionally requires the recording frame
+count to match the frozen scene configuration.
+
 ## Town03 60 s lane traffic scenes
 
 Town03/scene_0003–scene_0017 use the same 60 s settings in
@@ -192,8 +229,9 @@ Qualification requires all 600 frames, 7–20 detector vehicle GTs per frame,
 Ego and Car2 progress on their routes, and a completed crossing by at least
 one designated side vehicle at each configured side approach junction.
 Inspect the reported frame indices and route progress if the run fails.
-Only after it passes, collect the 25 UAV candidate streams with the existing
-collector and use the same check on the full output:
+Only after it passes, collect the compact seven-LiDAR profile (three ground
+streams, the fixed `uav_r2_c2` reference, and three UAV mode streams) with the
+existing collector and use the same check on the full output:
 
 ```bash
 python -m active_view_v0.regional_collector --config /path/to/offline_hover/pilot_60s_001/effective_config.yaml --run-name scene_0007_grid_60s_001
