@@ -682,6 +682,8 @@ python -m active_view_v0.inspect_junctions \
 
 脚本优先选择道路数多、直行车道对多的路口。第一次可以让配置中的 `junction_id: null` 自动使用排名第一的路口。如果车辆或遮挡物出生碰撞，就把输出表中下一名的 id 填到 `configs/pilot_town03.yaml`。
 
+> **Legacy interface note:** The `active_view_v0.collector` commands in this pilot section are for the early v0 pilot format and intentionally record the full 3×3/5×5 candidate grid. They are not the generator for the current `active_view_v1/Town*/grid_60s` datasets. For those datasets (including the Town10HD scene configs), use `active_view_v0.regional_collector`; it now records the compact seven-LiDAR profile while retaining the full grid geometry in metadata.
+
 ## 5. 先跑 6 秒冒烟测试
 
 冒烟测试临时改成 `3×3`，不会修改 YAML：
